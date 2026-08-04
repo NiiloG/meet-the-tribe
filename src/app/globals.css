@@ -5,14 +5,37 @@
   --color-terracotta-dark: #a04a2c;
   --color-green: #2f6b4a;
   --color-green-light: #3d8a5e;
+  --color-green-muted: #86be9e;
   --color-cream: #f4efe6;
   --color-cream-dark: #e8e0d0;
   --color-ink: #2a2723;
   --color-ink-light: #4a4440;
+  --color-body: #5c564d;
+  --color-nav-inactive: #8c8475;
+  --color-desc: #6b6457;
+  --color-border: #e4dbc9;
+  --color-card-bg: #fcfaf4;
+  --color-card-border: #e7decc;
+  --color-scene: #0f2c1c;
 
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
+  --font-mono: var(--font-ibm-mono), monospace;
 
-  --radius-card: 1rem;
+  --radius-card: 0.625rem;
+}
+
+@keyframes kb {
+  0%   { transform: scale(1) translate(0, 0); }
+  100% { transform: scale(1.14) translate(-2%, -1.5%); }
+}
+
+*,
+::selection {
+  background-color: transparent;
+}
+::selection {
+  background: #be5a38;
+  color: #f4efe6;
 }
 
 html {
@@ -23,24 +46,135 @@ body {
   background-color: var(--color-cream);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  margin: 0;
+  padding: 0;
 }
 
-/* Globe drag cursor */
-.globe-container {
-  cursor: grab;
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--color-cream-dark); }
+::-webkit-scrollbar-thumb { background: var(--color-terracotta); border-radius: 3px; }
+
+/* Tour carousel — prominent horizontal scrollbar */
+.tour-carousel {
+  scrollbar-width: auto;
+  scrollbar-color: #B5A898 #EDE8DF;
 }
-.globe-container:active {
-  cursor: grabbing;
+.tour-carousel::-webkit-scrollbar {
+  height: 8px;
+}
+.tour-carousel::-webkit-scrollbar-track {
+  background: #EDE8DF;
+  border-radius: 4px;
+}
+.tour-carousel::-webkit-scrollbar-thumb {
+  background: #B5A898;
+  border-radius: 4px;
+}
+.tour-carousel::-webkit-scrollbar-thumb:hover {
+  background: #BE5A38;
 }
 
-/* Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
+/* ── Accessibility ────────────────────────────────────────────────────────── */
+
+/* Visible keyboard focus ring — terracotta to match brand */
+:focus-visible {
+  outline: 2px solid #be5a38;
+  outline-offset: 3px;
+  border-radius: 4px;
 }
-::-webkit-scrollbar-track {
-  background: var(--color-cream-dark);
+/* Suppress the default outline only for mouse users */
+:focus:not(:focus-visible) {
+  outline: none;
 }
-::-webkit-scrollbar-thumb {
-  background: var(--color-terracotta);
-  border-radius: 3px;
+
+/* Respect reduced-motion preference.
+   Scoped to exclude the home hero (.home-root): the blanket `*` version of this
+   rule forced transition-duration to 0.01ms with !important, which silently
+   killed the globe/scene reveal transitions regardless of what durations were
+   set inline. Decorative hero motion stays; everything else still respects the
+   preference. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.home-root, .home-root *),
+  *:not(.home-root, .home-root *)::before,
+  *:not(.home-root, .home-root *)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  html { scroll-behavior: auto; }
+}
+
+/* Skeleton shimmer */
+@keyframes shimmer {
+  0%   { background-position: -600px 0; }
+  100% { background-position:  600px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, #ede8df 25%, #f4efe6 50%, #ede8df 75%);
+  background-size: 600px 100%;
+  animation: shimmer 1.4s infinite linear;
+  border-radius: 8px;
+}
+
+/* ── Mobile (< 768 px) ────────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  /* Dynamic viewport height (avoids iOS address-bar overlap) */
+  .home-root,
+  #mtt-scroll { height: 100dvh !important; }
+
+  /* Hide destination nav pills in sticky header */
+  .nav-pills-row { display: none !important; }
+
+  /* Hide sticky side-navigation column */
+  .side-nav-desktop { display: none !important; }
+
+  /* Section photo panels: stack as full-width banner above text */
+  .section-photo-panel {
+    position: relative !important;
+    width: 100% !important;
+    height: 180px !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    margin-bottom: 16px;
+  }
+  /* Hide the desktop left-fade gradient overlay on mobile (no overlap needed) */
+  .section-photo-panel .photo-fade { display: none !important; }
+
+  /* Section left-content: full width on mobile */
+  .section-left-content { max-width: 100% !important; }
+
+  /* Section top containers: no fixed min-height, tighter padding */
+  .section-top {
+    min-height: auto !important;
+    padding: 28px 20px 20px !important;
+  }
+
+  /* Tour carousel: disable the hover-elevation top-padding trick */
+  .tour-carousel {
+    padding-top: 12px !important;
+    margin-top: 0 !important;
+    padding-left: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-right: 12px !important;
+  }
+
+  /* Tour modal: single-column info grid */
+  .modal-view-grid { grid-template-columns: 1fr !important; }
+  /* Hide map column on mobile (saves space, map unusable at this size) */
+  .modal-map-col { display: none !important; }
+  /* Booking date row: 2 cols (remove the narrow guest col) */
+  .modal-booking-grid { grid-template-columns: 1fr 1fr !important; }
+  /* Edit form rows: single column */
+  .modal-edit-row { grid-template-columns: 1fr !important; }
+  /* Schedule / meta row: 2 cols */
+  .modal-edit-schedule-grid { grid-template-columns: 1fr 1fr !important; }
+  /* Included + packables: single column */
+  .modal-items-grid { grid-template-columns: 1fr !important; }
+  /* Section editor inside modal/page */
+  .section-editor-grid { grid-template-columns: 1fr !important; }
+
+  /* About contact form: single column */
+  .contact-grid { grid-template-columns: 1fr !important; }
 }

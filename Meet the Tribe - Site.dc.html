@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;padding:0;height:100%;}
+  *{box-sizing:border-box;}
+  ::selection{background:#BE5A38;color:#F4EFE6;}
+  button{font-family:inherit;}
+  @keyframes kb{0%{transform:scale(1) translate(0,0)}100%{transform:scale(1.14) translate(-2%,-1.5%)}}
+  @media (max-width:900px){
+    [data-herorow]{flex-direction:column!important;align-items:stretch!important;}
+    [data-loccol]{width:100%!important;}
+  }
+  @media (max-width:860px){
+    [data-aside]{position:static!important;width:100%!important;padding:18px clamp(20px,5vw,40px) 0!important;}
+    [data-aside] nav{flex-direction:row!important;flex-wrap:wrap!important;gap:8px 16px!important;}
+  }
+</style>
+</helmet>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- outline thatched homestead (B2) -->
+  <symbol id="hut" viewBox="0 0 100 100">
+    <g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M50 15 L81 53 H19 Z"/>
+      <path d="M50 15 L50 53 M50 15 L34 53 M50 15 L66 53 M50 15 L24 53 M50 15 L76 53"/>
+      <path d="M27 53 V85 H73 V53"/>
+      <path d="M44 85 V70 A6 6 0 0 1 56 70 V85"/>
+    </g>
+  </symbol>
+  <!-- Colombia flag -->
+  <symbol id="flag-co" viewBox="0 0 30 20">
+    <rect width="30" height="20" fill="#FCD116"/>
+    <rect y="10" width="30" height="5" fill="#003893"/>
+    <rect y="15" width="30" height="5" fill="#CE1126"/>
+  </symbol>
+  <!-- Kenya flag (simplified) -->
+  <symbol id="flag-ke" viewBox="0 0 30 20">
+    <rect width="30" height="20" fill="#ffffff"/>
+    <rect width="30" height="6" fill="#000000"/>
+    <rect y="7" width="30" height="6" fill="#BB0000"/>
+    <rect y="14" width="30" height="6" fill="#006600"/>
+    <ellipse cx="15" cy="10" rx="3.4" ry="5.4" fill="#ffffff"/>
+    <ellipse cx="15" cy="10" rx="2" ry="4" fill="#BB0000"/>
+    <rect x="14.4" y="2.5" width="1.2" height="15" fill="#ffffff"/>
+  </symbol>
+  <!-- UK flag (Union Jack, simplified) -->
+  <symbol id="flag-gb" viewBox="0 0 60 30">
+    <rect width="60" height="30" fill="#012169"/>
+    <g stroke="#ffffff" stroke-width="6"><path d="M0 0 L60 30 M60 0 L0 30"/></g>
+    <g stroke="#C8102E" stroke-width="3"><path d="M0 0 L60 30 M60 0 L0 30"/></g>
+    <rect x="25" width="10" height="30" fill="#ffffff"/>
+    <rect y="10" width="60" height="10" fill="#ffffff"/>
+    <rect x="27" width="6" height="30" fill="#C8102E"/>
+    <rect y="12" width="60" height="6" fill="#C8102E"/>
+  </symbol>
+  <!-- Spain flag (simplified) -->
+  <symbol id="flag-es" viewBox="0 0 30 20">
+    <rect width="30" height="20" fill="#AA151B"/>
+    <rect y="5" width="30" height="10" fill="#F1BF00"/>
+  </symbol>
+</defs></svg>
+
+<div style="font-family:'Hanken Grotesk',system-ui,sans-serif;color:#2A2723;">
+
+<!-- ================= HOMEPAGE ================= -->
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+  <div style="position:relative;height:100vh;overflow:hidden;background:#0f2c1c;">
+
+    <div style="{{ sceneAmazonia }}">
+      <div style="position:absolute;inset:-7%;background:linear-gradient(160deg,#0c2926 0%,#143f36 38%,#2f6b4a 78%,#8a9b3a 122%);animation:kb 34s ease-in-out infinite alternate;"></div>
+      <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 34%,transparent 26%,rgba(8,12,10,.7));"></div>
+      <!-- VIDEO SLOT (Amazonia / Colombia): replace the gradient above with <video autoplay muted loop playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><source src="YOUR_AMAZONIA.mp4" type="video/mp4"></video> -->
+    </div>
+    <div style="{{ sceneKenya }}">
+      <div style="position:absolute;inset:-7%;background:linear-gradient(165deg,#3b4a2e 0%,#7c7a36 30%,#c2862f 66%,#e8bd5e 116%);animation:kb 32s ease-in-out infinite alternate;"></div>
+      <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 32%,rgba(30,16,4,.52));"></div>
+      <!-- VIDEO SLOT (Kenya / Savannah): drop <video ...><source src="YOUR_KENYA.mp4"></video> here -->
+    </div>
+
+    <div style="position:relative;z-index:5;height:100%;display:flex;flex-direction:column;padding:clamp(22px,3vw,34px) clamp(24px,5vw,56px) clamp(28px,3.5vw,44px);">
+      <!-- header (enlarged logo) -->
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;">
+        <div style="display:flex;align-items:center;gap:18px;">
+          <svg viewBox="0 0 100 100" style="width:clamp(56px,5.6vw,76px);height:clamp(56px,5.6vw,76px);color:#F4EFE6;flex:none;"><use href="#hut"/></svg>
+          <span style="font-weight:600;font-size:clamp(32px,3.4vw,46px);letter-spacing:-0.025em;color:#F4EFE6;">Meet <span style="color:#BE5A38;">the</span> Tribe</span>
+        </div>
+        <div style="display:flex;gap:24px;align-items:center;color:#F4EFE6;font-size:14.5px;">
+          <span style="opacity:.85;cursor:pointer;">{{ t.navWorks }}</span>
+          <span style="opacity:.85;cursor:pointer;">{{ t.navHost }}</span>
+          <div style="display:flex;gap:9px;align-items:center;">
+            <sc-for list="{{ langs }}" as="g" hint-placeholder-count="2">
+              <button onClick="{{ g.set }}" title="{{ g.label }}" style="{{ g.btnStyle }}"><svg viewBox="{{ g.vb }}" preserveAspectRatio="none" style="width:100%;height:100%;display:block;"><use href="#{{ g.flag }}"/></svg></button>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+
+      <!-- hero row: mission left, cards column right -->
+      <div data-herorow style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:clamp(32px,5vw,72px);min-height:0;">
+        <div style="max-width:640px;">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:rgba(244,239,230,.82);margin-bottom:18px;">{{ showName }} · {{ showRegion }}</div>
+          <h1 style="color:#F4EFE6;font-weight:600;font-size:clamp(30px,4vw,54px);line-height:1.06;letter-spacing:-0.02em;text-wrap:balance;margin:0;">{{ t.missionH1 }}</h1>
+          <p style="color:rgba(244,239,230,.84);font-size:clamp(15px,1.4vw,18px);line-height:1.62;max-width:50ch;margin:20px 0 0;">{{ t.missionP }}</p>
+        </div>
+
+        <div data-loccol style="display:flex;flex-direction:column;gap:15px;width:min(400px,100%);flex:none;">
+          <div style="position:relative;align-self:center;width:clamp(168px,18vw,212px);height:clamp(168px,18vw,212px);margin-bottom:14px;">
+            <canvas id="mtt-globe" style="width:100%;height:100%;display:block;cursor:grab;touch-action:none;"></canvas>
+            <div style="position:absolute;left:0;right:0;bottom:-13px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(244,239,230,.5);">{{ t.dragHint }}</div>
+          </div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:rgba(244,239,230,.7);">{{ t.choose }}</div>
+          <sc-for list="{{ locsHome }}" as="l" hint-placeholder-count="2">
+            <button onClick="{{ l.enter }}" onMouseEnter="{{ l.over }}" onMouseLeave="{{ l.out }}" style="position:relative;text-align:left;cursor:pointer;border:none;background:rgba(18,13,9,.36);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:14px;padding:18px 20px;overflow:hidden;display:block;width:100%;">
+              <div style="{{ l.ringStyle }}"></div>
+              <div style="position:relative;display:flex;align-items:center;gap:15px;">
+                <span style="{{ l.swatchStyle }}"></span>
+                <div style="flex:1;min-width:0;">
+                  <div style="color:#F4EFE6;font-weight:600;font-size:21px;letter-spacing:-0.015em;line-height:1.05;">{{ l.ecosystem }}</div>
+                  <div style="color:#E7C9B8;font-weight:500;font-size:14px;margin-top:5px;">{{ l.tribeLine }}</div>
+                  <div style="display:flex;align-items:center;gap:7px;margin-top:4px;">
+                    <span style="width:19px;height:13px;border-radius:2px;overflow:hidden;flex:none;box-shadow:0 0 0 1px rgba(244,239,230,.25);display:block;"><svg viewBox="0 0 30 20" style="width:100%;height:100%;display:block;"><use href="#{{ l.flag }}"/></svg></span>
+                    <span style="color:rgba(244,239,230,.62);font-size:12px;">{{ l.country }}</span>
+                  </div>
+                </div>
+                <span style="{{ l.tagStyle }}">{{ l.tag }}</span>
+              </div>
+              <div style="{{ l.actWrapStyle }}">
+                <div style="border-top:1px solid rgba(244,239,230,.16);padding-top:13px;">
+                  <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,239,230,.55);margin-bottom:9px;">{{ t.whatYouCanDo }}</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:7px;">
+                    <sc-for list="{{ l.activities }}" as="a" hint-placeholder-count="4">
+                      <span style="font-size:12.5px;color:#F4EFE6;background:rgba(244,239,230,.1);border:1px solid rgba(244,239,230,.16);padding:5px 11px;border-radius:20px;white-space:nowrap;">{{ a }}</span>
+                    </sc-for>
+                  </div>
+                </div>
+              </div>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+<!-- ================= LOCATION PAGE ================= -->
+<sc-if value="{{ isLoc }}" hint-placeholder-val="{{ true }}">
+  <div id="mtt-scroll" style="height:100vh;overflow-y:auto;position:relative;background:#F4EFE6;scroll-behavior:smooth;">
+
+    <div style="position:sticky;top:0;z-index:30;background:rgba(244,239,230,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #E4DBC9;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px clamp(20px,4vw,40px);flex-wrap:wrap;">
+      <div onClick="{{ goHome }}" style="display:flex;align-items:center;gap:11px;cursor:pointer;flex:none;">
+        <svg viewBox="0 0 100 100" style="width:34px;height:34px;color:#BE5A38;flex:none;"><use href="#hut"/></svg>
+        <span style="font-weight:500;font-size:19px;letter-spacing:-0.02em;">Meet <span style="color:#2F6B4A;">the</span> Tribe</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <sc-for list="{{ pills }}" as="p" hint-placeholder-count="2">
+          <button onClick="{{ p.pick }}" style="{{ p.style }}"><span style="width:22px;height:15px;border-radius:2px;overflow:hidden;display:inline-block;box-shadow:0 0 0 1px rgba(0,0,0,.12);vertical-align:-2px;margin-right:8px;"><svg viewBox="0 0 30 20" style="width:100%;height:100%;display:block;"><use href="#{{ p.flag }}"/></svg></span>{{ p.name }}</button>
+        </sc-for>
+      </div>
+      <div style="display:flex;gap:9px;align-items:center;flex:none;">
+        <sc-for list="{{ langs }}" as="g" hint-placeholder-count="2">
+          <button onClick="{{ g.set }}" title="{{ g.label }}" style="{{ g.btnStyle }}"><svg viewBox="{{ g.vb }}" preserveAspectRatio="none" style="width:100%;height:100%;display:block;"><use href="#{{ g.flag }}"/></svg></button>
+        </sc-for>
+      </div>
+      <button style="background:#BE5A38;color:#F4EFE6;border:none;padding:10px 18px;border-radius:7px;font-weight:500;font-size:14px;cursor:pointer;flex:none;">{{ t.findStay }}</button>
+    </div>
+
+    <div style="position:relative;height:62vh;min-height:380px;overflow:hidden;background:#0f2c1c;">
+      <div style="{{ sceneAmazonia }}"><div style="position:absolute;inset:-7%;background:linear-gradient(160deg,#0c2926,#143f36 38%,#2f6b4a 78%,#8a9b3a 122%);animation:kb 34s ease-in-out infinite alternate;"></div><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,12,10,.25),rgba(8,12,10,.62));"></div></div>
+      <div style="{{ sceneKenya }}"><div style="position:absolute;inset:-7%;background:linear-gradient(165deg,#243a44,#5e6b3a 34%,#b5863a 72%,#e3b95c 116%);animation:kb 32s ease-in-out infinite alternate;"></div><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,14,6,.22),rgba(20,14,6,.58));"></div></div>
+      <!-- VIDEO SLOT (hero): mirror the homepage video slots here for the active location -->
+      <div style="position:relative;z-index:3;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(28px,4vw,56px);max-width:1280px;margin:0 auto;width:100%;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+          <span style="width:32px;height:21px;border-radius:3px;overflow:hidden;display:block;box-shadow:0 0 0 1px rgba(244,239,230,.3);"><svg viewBox="0 0 30 20" style="width:100%;height:100%;display:block;"><use href="#{{ activeFlag }}"/></svg></span>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:rgba(244,239,230,.85);">{{ activeRegion }}</span>
+        </div>
+        <h1 style="color:#F4EFE6;font-weight:600;font-size:clamp(40px,6vw,80px);line-height:1;letter-spacing:-0.03em;margin:0;">{{ activeName }}</h1>
+        <p style="color:rgba(244,239,230,.86);font-size:clamp(16px,1.6vw,21px);line-height:1.55;max-width:46ch;margin:16px 0 0;">{{ activeTagline }}</p>
+      </div>
+    </div>
+
+    <sc-if value="{{ pageFull }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;align-items:flex-start;max-width:1280px;margin:0 auto;">
+        <aside data-aside style="position:sticky;top:64px;align-self:flex-start;width:236px;flex:none;padding:44px 0 44px clamp(24px,4vw,40px);">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8C8475;margin-bottom:18px;">{{ t.onThisPage }}</div>
+          <nav style="display:flex;flex-direction:column;gap:1px;">
+            <sc-for list="{{ navItems }}" as="n" hint-placeholder-count="6">
+              <button onClick="{{ n.go }}" style="{{ n.style }}">
+                <span style="{{ n.dotStyle }}"></span>
+                {{ n.nav }}
+              </button>
+            </sc-for>
+          </nav>
+        </aside>
+
+        <main data-mainpad style="flex:1;min-width:0;padding-right:clamp(24px,4vw,40px);">
+          <sc-for list="{{ sections }}" as="s" hint-placeholder-count="6">
+            <section data-sec="{{ s.id }}" style="padding:64px clamp(20px,3vw,48px);border-bottom:1px solid #E4DBC9;">
+              <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:#BE5A38;margin-bottom:14px;">{{ s.kicker }}</div>
+              <h2 style="font-weight:600;font-size:clamp(27px,3.2vw,40px);letter-spacing:-0.02em;margin:0 0 18px;max-width:20ch;text-wrap:balance;">{{ s.title }}</h2>
+              <p style="max-width:62ch;font-size:clamp(16px,1.3vw,18.5px);line-height:1.72;color:#5C564D;margin:0;">{{ s.body }}</p>
+              <sc-if value="{{ s.hasItems }}" hint-placeholder-val="{{ true }}">
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:16px;margin-top:32px;">
+                  <sc-for list="{{ s.items }}" as="it" hint-placeholder-count="3">
+                    <div style="background:#FCFAF4;border:1px solid #E7DEcc;border-radius:10px;padding:22px;">
+                      <div style="aspect-ratio:16/10;border-radius:7px;margin:-2px 0 16px;background:repeating-linear-gradient(135deg,#E2D9C7 0 11px,#EFE8DA 11px 22px);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.06em;color:#A89F8D;">{{ it.slot }}</div>
+                      <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:#2F6B4A;margin-bottom:9px;">{{ it.meta }}</div>
+                      <div style="font-weight:600;font-size:17.5px;margin-bottom:7px;letter-spacing:-0.01em;">{{ it.name }}</div>
+                      <div style="font-size:14px;line-height:1.6;color:#6B6457;">{{ it.desc }}</div>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </section>
+          </sc-for>
+          <div style="padding:48px clamp(20px,3vw,48px) 80px;">
+            <div style="background:#2A2723;border-radius:14px;padding:clamp(32px,4vw,52px);color:#F4EFE6;">
+              <h3 style="font-weight:600;font-size:clamp(24px,2.6vw,32px);letter-spacing:-0.02em;margin:0 0 12px;">{{ t.ctaTitle }}</h3>
+              <p style="color:#C9C1B4;font-size:17px;line-height:1.6;max-width:50ch;margin:0 0 26px;">{{ t.ctaBody }}</p>
+              <button style="background:#BE5A38;color:#F4EFE6;border:none;padding:14px 26px;border-radius:8px;font-weight:500;font-size:16px;cursor:pointer;">{{ t.ctaBtn }}</button>
+            </div>
+          </div>
+        </main>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ pageStub }}" hint-placeholder-val="{{ true }}">
+      <div style="max-width:680px;margin:0 auto;padding:96px clamp(24px,5vw,40px);text-align:center;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8C8475;margin-bottom:18px;">{{ t.stubKicker }}</div>
+        <h2 style="font-weight:600;font-size:clamp(28px,4vw,40px);letter-spacing:-0.02em;margin:0 0 16px;">{{ t.stubTitle }}</h2>
+        <p style="font-size:18px;line-height:1.7;color:#5C564D;margin:0 0 30px;">{{ t.stubBody }}</p>
+        <button onClick="{{ goAmazonia }}" style="background:#2F6B4A;color:#F4EFE6;border:none;padding:13px 24px;border-radius:8px;font-weight:500;font-size:15px;cursor:pointer;">{{ t.stubBtn }}</button>
+      </div>
+    </sc-if>
+
+  </div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { view: 'home', loc: 'amazonia', hover: null, sec: 'land', lang: (typeof localStorage !== 'undefined' && localStorage.getItem('mtt-lang')) || 'en' };
+
+  setLang(code) {
+    try { localStorage.setItem('mtt-lang', code); } catch (e) {}
+    this.setState({ lang: code });
+  }
+
+  UI = {
+    en: {
+      navWorks: 'How it works', navHost: 'Host with us',
+      missionH1: 'Your trip should belong to the people who host it.',
+      missionP: 'Meet the Tribe is free. Book stays and tours straight from Indigenous communities — every payment goes to them, in full. No agency. No middle cut. Just travel that gives back, directly.',
+      choose: 'Choose a community', whatYouCanDo: 'What you can do', dragHint: 'Drag to spin · tap a pin',
+      findStay: 'Find a stay', onThisPage: 'On this page',
+      ctaTitle: 'Ready to meet your hosts?',
+      ctaBody: (tribe) => `Pick your dates and message the family directly. Every peso you pay stays with the ${tribe}.`,
+      findStayIn: (name) => `Find a stay in ${name}`,
+      stubKicker: 'Coming soon',
+      stubTitle: (tribe) => `The ${tribe} guide is on its way`,
+      stubBody: (name) => `We're onboarding Maasai host families across the ${name} savannah right now. The full page — the land, the people, stays and tours — will live here soon, in the same format as Amazonia.`,
+      stubBtn: 'See a finished example → Amazonia',
+    },
+    es: {
+      navWorks: 'Cómo funciona', navHost: 'Hospeda con nosotros',
+      missionH1: 'Tu viaje debería pertenecer a quienes te reciben.',
+      missionP: 'Meet the Tribe es gratis. Reserva alojamientos y tours directamente con comunidades indígenas: cada pago llega a ellos, íntegro. Sin agencias. Sin comisiones. Solo viajes que devuelven, directamente.',
+      choose: 'Elige una comunidad', whatYouCanDo: 'Qué puedes hacer', dragHint: 'Arrastra para girar · toca un pin',
+      findStay: 'Buscar alojamiento', onThisPage: 'En esta página',
+      ctaTitle: '¿Listo para conocer a tus anfitriones?',
+      ctaBody: (tribe) => `Elige tus fechas y escribe directamente a la familia. Cada peso que pagas se queda con los ${tribe}.`,
+      findStayIn: (name) => `Buscar alojamiento en ${name}`,
+      stubKicker: 'Próximamente',
+      stubTitle: (tribe) => `La guía de los ${tribe} está en camino`,
+      stubBody: (name) => `Estamos incorporando familias anfitrionas Maasai por la sabana de ${name} ahora mismo. La página completa — la tierra, la gente, alojamientos y tours — vivirá aquí pronto, en el mismo formato que Amazonía.`,
+      stubBtn: 'Ver un ejemplo terminado → Amazonía',
+    },
+  };
+
+  LOCS = [
+    { id: 'amazonia', flag: 'flag-co', full: true, lat: -3.2, lon: -70, gradient: 'linear-gradient(150deg,#143f36 0%,#2f6b4a 58%,#8a9b3a 110%)',
+      name: { en: 'Amazonia', es: 'Amazonía' }, ecosystem: { en: 'Amazonia', es: 'Amazonía' }, country: { en: 'Colombia', es: 'Colombia' },
+      tribe: { en: 'Yaguas', es: 'Yaguas' }, tribeLine: { en: 'Meet the Yaguas', es: 'Conoce a los Yaguas' },
+      region: { en: 'Colombia · Tribe: Yaguas', es: 'Colombia · Pueblo: Yaguas' },
+      tagline: { en: 'Deep in the Colombian Amazon, where the forest floods and the river is the only road — home to the Yaguas.', es: 'En lo profundo de la Amazonía colombiana, donde el bosque se inunda y el río es el único camino — hogar de los Yaguas.' },
+      tag: { en: 'Ready', es: 'Disponible' },
+      activities: { en: ['Jungle camping', 'River boat rides', 'Night hikes', 'Piranha fishing', 'Crafts'], es: ['Campamento en la selva', 'Paseos en bote', 'Caminatas nocturnas', 'Pesca de pirañas', 'Artesanías'] } },
+    { id: 'kenya', flag: 'flag-ke', full: false, lat: -1.3, lon: 36.8, gradient: 'linear-gradient(150deg,#5e6b3a 0%,#b5863a 58%,#e3b95c 110%)',
+      name: { en: 'Kenya', es: 'Kenia' }, ecosystem: { en: 'African Savannah', es: 'Sabana Africana' }, country: { en: 'Kenya', es: 'Kenia' },
+      tribe: { en: 'Maasai', es: 'Maasai' }, tribeLine: { en: 'Meet the Maasai', es: 'Conoce a los Maasai' },
+      region: { en: 'African Savannah · Tribe: Maasai', es: 'Sabana Africana · Pueblo: Maasai' },
+      tagline: { en: 'Across the open savannah of southern Kenya, with the Maasai who have herded and walked this land for centuries.', es: 'Por la sabana abierta del sur de Kenia, con los Maasai que han pastoreado y caminado esta tierra durante siglos.' },
+      tag: { en: 'Coming soon', es: 'Próximamente' },
+      activities: { en: ['Bush walks', 'Big-cat tracking', 'Beadwork', 'Cattle herding', 'Night camps'], es: ['Caminatas por la sabana', 'Rastreo de felinos', 'Abalorios', 'Pastoreo de ganado', 'Campamentos nocturnos'] } },
+  ];
+
+  SECTIONS = [
+    { id: 'land', nav: { en: 'The Land', es: 'La Tierra' }, kicker: { en: '01 — The Land', es: '01 — La Tierra' }, title: { en: 'Where the river writes the map', es: 'Donde el río dibuja el mapa' }, body: { en: 'This is the deep Colombian Amazon, near where the borders of Colombia, Peru and Brazil dissolve into one forest. Reachable only by river or by air, the várzea takes over beyond the town — forest that floods and drains with the seasons, where the water is the road and the canopy keeps its own time. Mornings come up pink over the Amazon; by midday the heat is thick and the channels go still.', es: 'Esta es la Amazonía colombiana profunda, cerca de donde las fronteras de Colombia, Perú y Brasil se disuelven en un solo bosque. Accesible solo por río o por aire, la várzea domina más allá del pueblo — bosque que se inunda y se drena con las estaciones, donde el agua es el camino y el dosel marca su propio tiempo. Las mañanas amanecen rosadas sobre el Amazonas; al mediodía el calor es espeso y los caños quedan quietos.' } },
+    { id: 'people', nav: { en: 'The People', es: 'La Gente' }, kicker: { en: '02 — The People', es: '02 — La Gente' }, title: { en: 'The Yaguas, who call the forest home', es: 'Los Yaguas, que llaman hogar al bosque' }, body: { en: 'The Yaguas have lived along these rivers for generations, known across the region for their knowledge of the forest, their hunting traditions and their woven palm dress. The families who host with us decide what they share, how many guests they welcome, and what your stay supports. Nothing here is performed for visitors — you are a guest in a working community, on its own terms.', es: 'Los Yaguas han vivido a lo largo de estos ríos por generaciones, reconocidos en la región por su conocimiento del bosque, sus tradiciones de caza y su vestido tejido en palma. Las familias que reciben con nosotros deciden qué comparten, cuántos huéspedes acogen y qué apoya tu estancia. Nada aquí se actúa para los visitantes — eres un huésped en una comunidad viva, en sus propios términos.' } },
+    { id: 'stays', nav: { en: 'Where You Sleep', es: 'Dónde Duermes' }, kicker: { en: '03 — Where You Sleep', es: '03 — Dónde Duermes' }, title: { en: 'Sleep by the water, with a family', es: 'Duerme junto al agua, con una familia' }, hasItems: true, body: { en: 'No resorts, no lobbies. You stay where the community lives — in a longhouse, a family home, or a quiet platform upriver. Simple, clean, and close to the forest.', es: 'Sin resorts, sin recepciones. Te quedas donde vive la comunidad — en una maloca, una casa familiar o una plataforma tranquila río arriba. Sencillo, limpio y cerca del bosque.' }, items: [
+      { name: { en: 'Riverside maloca', es: 'Maloca ribereña' }, meta: { en: 'Community longhouse', es: 'Maloca comunitaria' }, slot: { en: '[ photo — maloca ]', es: '[ foto — maloca ]' }, desc: { en: 'Shared hammock space under a high thatched roof, a few steps from the water.', es: 'Espacio compartido de hamacas bajo un alto techo de palma, a unos pasos del agua.' } },
+      { name: { en: 'Family cabaña', es: 'Cabaña familiar' }, meta: { en: 'Stay with a host family', es: 'Con una familia anfitriona' }, slot: { en: '[ photo — cabaña ]', es: '[ foto — cabaña ]' }, desc: { en: 'A private room in a raised timber home, with meals cooked over a wood fire.', es: 'Una habitación privada en una casa de madera elevada, con comidas hechas a fuego de leña.' } },
+      { name: { en: 'Forest platform', es: 'Plataforma en el bosque' }, meta: { en: 'Deeper in · 1 hr upriver', es: 'Más adentro · 1 h río arriba' }, slot: { en: '[ photo — platform ]', es: '[ foto — plataforma ]' }, desc: { en: 'A simple raised platform for travellers who want the canopy at night.', es: 'Una plataforma elevada y sencilla para viajeros que quieren el dosel de noche.' } },
+    ] },
+    { id: 'tours', nav: { en: 'Tours & Experiences', es: 'Tours y Experiencias' }, kicker: { en: '04 — Tours & Experiences', es: '04 — Tours y Experiencias' }, title: { en: 'Days shaped by the people who live them', es: 'Días moldeados por quienes los viven' }, hasItems: true, body: { en: 'Every experience is led by a member of the community and booked directly with them. Small groups, real days — not a packaged circuit.', es: 'Cada experiencia la guía un miembro de la comunidad y se reserva directamente con él. Grupos pequeños, días reales — no un circuito empaquetado.' }, items: [
+      { name: { en: 'Dawn on the water', es: 'Amanecer en el agua' }, meta: { en: '3 hrs · sunrise', es: '3 h · amanecer' }, slot: { en: '[ photo — dawn paddle ]', es: '[ foto — amanecer ]' }, desc: { en: 'Paddle the flooded forest as it wakes — pink dolphins, herons, the first light.', es: 'Rema por el bosque inundado al despertar — delfines rosados, garzas, la primera luz.' } },
+      { name: { en: 'Medicinal plant walk', es: 'Caminata de plantas medicinales' }, meta: { en: 'Half day', es: 'Medio día' }, slot: { en: '[ photo — plant walk ]', es: '[ foto — plantas ]' }, desc: { en: 'Walk with a community elder through the plants that feed and heal the village.', es: 'Camina con un anciano de la comunidad entre las plantas que alimentan y curan el pueblo.' } },
+      { name: { en: 'The forest at night', es: 'El bosque de noche' }, meta: { en: '2 hrs · after dark', es: '2 h · de noche' }, slot: { en: '[ photo — night walk ]', es: '[ foto — noche ]' }, desc: { en: 'Caimans, frogs and the loud Amazon night, with a guide who grew up reading it.', es: 'Caimanes, ranas y la ruidosa noche amazónica, con un guía que creció leyéndola.' } },
+      { name: { en: 'Fishing the channels', es: 'Pesca en los caños' }, meta: { en: 'Half day', es: 'Medio día' }, slot: { en: '[ photo — fishing ]', es: '[ foto — pesca ]' }, desc: { en: 'Hand-line for the river\u2019s fish the way families here have for generations.', es: 'Pesca a mano los peces del río como lo han hecho las familias por generaciones.' } },
+    ] },
+    { id: 'hosts', nav: { en: 'Your Hosts', es: 'Tus Anfitriones' }, kicker: { en: '05 — Your Hosts', es: '05 — Tus Anfitriones' }, title: { en: 'The families you\u2019ll be staying with', es: 'Las familias con las que te quedarás' }, hasItems: true, body: { en: 'You book with people, not a brand. Here are a few of the Yagua hosts welcoming travellers along the river.', es: 'Reservas con personas, no con una marca. Estos son algunos de los anfitriones Yaguas que reciben viajeros por el río.' }, items: [
+      { name: { en: 'The Ramos family', es: 'La familia Ramos' }, meta: { en: 'Puerto Nariño', es: 'Puerto Nariño' }, slot: { en: '[ photo — Ramos family ]', es: '[ foto — familia Ramos ]' }, desc: { en: 'Three generations who host river dawns and home-cooked patarashca by the water.', es: 'Tres generaciones que reciben amaneceres en el río y patarashca casera junto al agua.' } },
+      { name: { en: 'Doña Marisol', es: 'Doña Marisol' }, meta: { en: 'Riverside village', es: 'Pueblo ribereño' }, slot: { en: '[ photo — Marisol ]', es: '[ foto — Marisol ]' }, desc: { en: 'Keeper of a medicinal garden and the stories that go with every plant in it.', es: 'Guardiana de un jardín medicinal y de las historias que acompañan cada planta.' } },
+      { name: { en: 'Tejidos collective', es: 'Colectivo Tejidos' }, meta: { en: 'Women\u2019s weaving group', es: 'Grupo de tejedoras' }, slot: { en: '[ photo — weavers ]', es: '[ foto — tejedoras ]' }, desc: { en: 'Hosts of craft afternoons; your visit funds materials and a fair wage for the makers.', es: 'Anfitrionas de tardes de artesanía; tu visita financia materiales y un pago justo para las creadoras.' } },
+    ] },
+    { id: 'booking', nav: { en: 'How Booking Works', es: 'Cómo Reservar' }, kicker: { en: '06 — How Booking Works', es: '06 — Cómo Reservar' }, title: { en: 'You pay the community. We take nothing.', es: 'Pagas a la comunidad. Nosotros no tomamos nada.' }, hasItems: true, body: { en: 'Meet the Tribe is free. There is no agency between you and your hosts, and no cut taken from what you pay.', es: 'Meet the Tribe es gratis. No hay agencia entre tú y tus anfitriones, ni comisión sobre lo que pagas.' }, items: [
+      { name: { en: 'Choose a community', es: 'Elige una comunidad' }, meta: { en: 'Step 01', es: 'Paso 01' }, slot: { en: '[ illustration ]', es: '[ ilustración ]' }, desc: { en: 'Browse the stays and tours offered directly by each host family.', es: 'Explora los alojamientos y tours que ofrece cada familia anfitriona.' } },
+      { name: { en: 'Message the hosts', es: 'Escribe a los anfitriones' }, meta: { en: 'Step 02', es: 'Paso 02' }, slot: { en: '[ illustration ]', es: '[ ilustración ]' }, desc: { en: 'Agree dates and details with the family yourself — no middle man.', es: 'Acuerda fechas y detalles con la familia — sin intermediarios.' } },
+      { name: { en: 'Pay them directly', es: 'Págales directamente' }, meta: { en: 'Step 03', es: 'Paso 03' }, slot: { en: '[ illustration ]', es: '[ ilustración ]' }, desc: { en: 'Your payment goes straight to the community. The platform takes nothing.', es: 'Tu pago va directo a la comunidad. La plataforma no toma nada.' } },
+    ] },
+  ];
+
+  sceneBase = { position: 'absolute', inset: 0, overflow: 'hidden', transition: 'opacity 1.15s ease' };
+
+  componentDidMount() {
+    if (this.state.view === 'location') this.attach();
+    if (this.state.view === 'home') this.initGlobe();
+  }
+  componentDidUpdate(p, ps) {
+    if (this.state.view === 'location' && (ps.view !== 'location' || ps.loc !== this.state.loc)) this.attach();
+    if (this.state.view === 'home' && ps.view !== 'home') this.initGlobe();
+    if (this.state.view !== 'home' && ps.view === 'home') this.stopGlobe();
+  }
+  componentWillUnmount() { this.stopGlobe(); if (this._io) this._io.disconnect(); }
+
+  initGlobe() {
+    clearTimeout(this._gt);
+    this._gt = setTimeout(() => {
+      const cv = document.getElementById('mtt-globe');
+      if (!cv) return;
+      this.stopGlobe();
+      this.globe = { yaw: -0.4, tilt: 0.34, vyaw: 0.0024, targetYaw: null, dragging: false, moved: 0, lastX: 0, lastY: 0 };
+      const N = 2600, pts = [], ga = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < N; i++) { const y = 1 - (i / (N - 1)) * 2; const r = Math.sqrt(1 - y * y); const th = ga * i; pts.push([Math.cos(th) * r, y, Math.sin(th) * r, 0]); }
+      this._pts = pts;
+      this._landReady = false;
+      this.loadGeo();
+      const ll = (lat, lon) => { const la = lat * Math.PI / 180, lo = lon * Math.PI / 180; return [Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)]; };
+      this._pins = this.LOCS.map((l) => ({ id: l.id, v: ll(l.lat, l.lon), lon: l.lon, _sx: null, _sy: null, _z: -1 }));
+      const onDown = (e) => { this.globe.dragging = true; this.globe.moved = 0; this.globe.lastX = e.clientX; this.globe.lastY = e.clientY; this.globe.targetYaw = null; cv.style.cursor = 'grabbing'; if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId); };
+      const onMove = (e) => { const g = this.globe; if (!g.dragging) return; const dx = e.clientX - g.lastX, dy = e.clientY - g.lastY; g.lastX = e.clientX; g.lastY = e.clientY; g.moved += Math.abs(dx) + Math.abs(dy); g.yaw += dx * 0.008; g.tilt = Math.max(-0.55, Math.min(0.85, g.tilt + dy * 0.005)); };
+      const onUp = (e) => { const g = this.globe; if (!g || !g.dragging) return; g.dragging = false; cv.style.cursor = 'grab'; if (g.moved < 6) this.globeClick(e, cv); };
+      cv.addEventListener('pointerdown', onDown);
+      cv.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      this._globeCleanup = () => { cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); };
+      const draw = () => { const c = document.getElementById('mtt-globe'); if (c) this.drawGlobe(c); this._raf = requestAnimationFrame(draw); };
+      draw();
+    }, 90);
+  }
+
+  drawGlobe(cv) {
+    const g = this.globe; if (!g || !this._pts) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const rect = cv.getBoundingClientRect();
+    const w = rect.width || 220, h = rect.height || 220;
+    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 7;
+    const sel = this.state.hover || this.state.loc;
+    if (this.state.hover) { const pin = this._pins.find((p) => p.id === this.state.hover); if (pin) g.targetYaw = -pin.lon * Math.PI / 180; }
+    if (g.targetYaw != null && !g.dragging) { let d = g.targetYaw - g.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); g.yaw += d * 0.09; if (Math.abs(d) < 0.003) g.targetYaw = null; }
+    else if (!g.dragging) { g.yaw += g.vyaw; }
+    const cyaw = Math.cos(g.yaw), syaw = Math.sin(g.yaw), ct = Math.cos(g.tilt), st = Math.sin(g.tilt);
+    const rot = (p) => { const x = p[0] * cyaw + p[2] * syaw; const z0 = -p[0] * syaw + p[2] * cyaw; const y = p[1]; return [x, y * ct - z0 * st, y * st + z0 * ct]; };
+    const grd = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.2, cx, cy, R);
+    grd.addColorStop(0, 'rgba(134,190,158,0.12)'); grd.addColorStop(1, 'rgba(8,18,14,0.20)');
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.fillStyle = grd; ctx.fill();
+    const ready = this._landReady;
+    for (const p of this._pts) {
+      const a3 = rot(p); const sx = cx + R * a3[0], sy = cy - R * a3[1], z = a3[2];
+      const land = ready ? p[3] : 1;
+      if (z >= 0) {
+        if (land) { const a = 0.22 + 0.6 * z; ctx.fillStyle = 'rgba(244,239,230,' + a.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(sx, sy, 0.95 + 0.85 * z, 0, 6.283); ctx.fill(); }
+        else if (!ready) { const a = 0.15 + 0.4 * z; ctx.fillStyle = 'rgba(244,239,230,' + a.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(sx, sy, 0.9, 0, 6.283); ctx.fill(); }
+        else { ctx.fillStyle = 'rgba(244,239,230,' + (0.055 + 0.06 * z).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(sx, sy, 0.72, 0, 6.283); ctx.fill(); }
+      } else if (land) { ctx.fillStyle = 'rgba(244,239,230,0.07)'; ctx.beginPath(); ctx.arc(sx, sy, 0.68, 0, 6.283); ctx.fill(); }
+    }
+    for (const pin of this._pins) {
+      const a3 = rot(pin.v); const sx = cx + R * a3[0], sy = cy - R * a3[1], z = a3[2]; pin._sx = sx; pin._sy = sy; pin._z = z;
+      if (z > 0.02) {
+        const active = sel === pin.id;
+        const col = active ? '#BE5A38' : '#86BE9E';
+        const glow = active ? 'rgba(190,90,56,0.30)' : 'rgba(134,190,158,0.24)';
+        ctx.beginPath(); ctx.arc(sx, sy, active ? 9 : 6, 0, 6.283); ctx.fillStyle = glow; ctx.fill();
+        ctx.beginPath(); ctx.arc(sx, sy, active ? 4 : 3, 0, 6.283); ctx.fillStyle = col; ctx.fill();
+        ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(244,239,230,0.92)'; ctx.stroke();
+      }
+    }
+  }
+
+  globeClick(e, cv) {
+    const rect = cv.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    let best = null, bd = 18;
+    for (const p of this._pins) { if (p._z > 0 && p._sx != null) { const d = Math.hypot(p._sx - mx, p._sy - my); if (d < bd) { bd = d; best = p; } } }
+    if (best) this.enter(best.id);
+  }
+
+  stopGlobe() {
+    if (this._raf) cancelAnimationFrame(this._raf);
+    this._raf = null;
+    if (this._globeCleanup) { this._globeCleanup(); this._globeCleanup = null; }
+  }
+
+  loadGeo() {
+    const sample = (topo) => {
+      if (!this._pts) return;
+      try {
+        const tf = topo.transform || { scale: [1, 1], translate: [0, 0] };
+        const sx = tf.scale[0], sy = tf.scale[1], tx = tf.translate[0], ty = tf.translate[1];
+        const arcs = topo.arcs;
+        const arcPts = (i) => {
+          const rev = i < 0; const idx = rev ? ~i : i; const a = arcs[idx];
+          let x = 0, y = 0; const out = [];
+          for (let k = 0; k < a.length; k++) { x += a[k][0]; y += a[k][1]; out.push([x * sx + tx, y * sy + ty]); }
+          return rev ? out.reverse() : out;
+        };
+        const ring = (arr) => { const pts = []; for (let k = 0; k < arr.length; k++) { let p = arcPts(arr[k]); if (k > 0) p = p.slice(1); for (let m = 0; m < p.length; m++) pts.push(p[m]); } return pts; };
+        const polys = [];
+        const addPoly = (pArcs) => polys.push(pArcs.map(ring));
+        const walk = (geom) => { if (!geom) return; if (geom.type === 'Polygon') addPoly(geom.arcs); else if (geom.type === 'MultiPolygon') geom.arcs.forEach(addPoly); else if (geom.type === 'GeometryCollection') geom.geometries.forEach(walk); };
+        walk(topo.objects.land);
+        const inRing = (x, y, r) => { let inside = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const yi = r[i][1], yj = r[j][1]; if ((yi > y) !== (yj > y) && x < (r[j][0] - r[i][0]) * (y - yi) / (yj - yi) + r[i][0]) inside = !inside; } return inside; };
+        const isLand = (lon, lat) => { for (let p = 0; p < polys.length; p++) { const poly = polys[p]; if (inRing(lon, lat, poly[0])) { let hole = false; for (let h = 1; h < poly.length; h++) if (inRing(lon, lat, poly[h])) { hole = true; break; } if (!hole) return true; } } return false; };
+        for (const pt of this._pts) {
+          const lat = Math.asin(Math.max(-1, Math.min(1, pt[1]))) * 180 / Math.PI;
+          const lon = Math.atan2(pt[0], pt[2]) * 180 / Math.PI;
+          pt[3] = isLand(lon, lat) ? 1 : 0;
+        }
+        this._landReady = true;
+      } catch (e) {}
+    };
+    if (window.__mttTopo) { sample(window.__mttTopo); return; }
+    fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json')
+      .then((r) => r.json())
+      .then((topo) => { window.__mttTopo = topo; sample(topo); })
+      .catch(() => {});
+  }
+
+  attach() {
+    clearTimeout(this._t);
+    this._t = setTimeout(() => {
+      const c = document.getElementById('mtt-scroll');
+      if (!c) return;
+      if (this._io) this._io.disconnect();
+      this._io = new IntersectionObserver((es) => {
+        es.forEach((e) => { if (e.isIntersecting) { const id = e.target.getAttribute('data-sec'); if (id) this.setState({ sec: id }); } });
+      }, { root: c, rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+      c.querySelectorAll('[data-sec]').forEach((el) => this._io.observe(el));
+    }, 90);
+  }
+
+  goSec(id) {
+    const c = document.getElementById('mtt-scroll');
+    const el = c && c.querySelector('[data-sec="' + id + '"]');
+    if (c && el) {
+      let top = 0, node = el;
+      while (node && node !== c) { top += node.offsetTop; node = node.offsetParent; }
+      c.scrollTo({ top: top - 80, behavior: 'smooth' });
+    }
+    this.setState({ sec: id });
+  }
+
+  enter(id) {
+    this.setState({ view: 'location', loc: id, sec: 'land', hover: null });
+    setTimeout(() => { const c = document.getElementById('mtt-scroll'); if (c) c.scrollTo({ top: 0 }); this.attach(); }, 40);
+  }
+  pick(id) {
+    this.setState({ loc: id, sec: 'land' });
+    setTimeout(() => { const c = document.getElementById('mtt-scroll'); if (c) c.scrollTo({ top: 0, behavior: 'smooth' }); }, 40);
+  }
+
+  renderVals() {
+    const S = this.state;
+    const lang = S.lang || 'en';
+    const L = (o) => (o && typeof o === 'object' && !Array.isArray(o) && (o.en !== undefined || o.es !== undefined)) ? (o[lang] !== undefined ? o[lang] : o.en) : o;
+    const U = this.UI[lang] || this.UI.en;
+    const showing = S.hover || S.loc;
+    const active = this.LOCS.find((l) => l.id === S.loc) || this.LOCS[0];
+    const shownLoc = this.LOCS.find((l) => l.id === showing) || active;
+    const activeName = L(active.name);
+    const activeTribe = L(active.tribe);
+
+    const flagBtn = (on) => ({ width: '30px', height: '20px', padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: '3px', overflow: 'hidden', display: 'block', flex: 'none', opacity: on ? 1 : 0.5, boxShadow: on ? (S.view === 'home' ? '0 0 0 2px #F4EFE6' : '0 0 0 2px #2A2723') : (S.view === 'home' ? '0 0 0 1px rgba(244,239,230,.4)' : '0 0 0 1px rgba(0,0,0,.18)'), transition: 'opacity .2s, box-shadow .2s' });
+
+    return {
+      isHome: S.view === 'home',
+      isLoc: S.view === 'location',
+      goHome: () => this.setState({ view: 'home', hover: null }),
+      goAmazonia: () => this.pick('amazonia'),
+
+      langs: [
+        { code: 'en', flag: 'flag-gb', vb: '0 0 60 30', label: 'English', set: () => this.setLang('en'), btnStyle: flagBtn(lang === 'en') },
+        { code: 'es', flag: 'flag-es', vb: '0 0 30 20', label: 'Español', set: () => this.setLang('es'), btnStyle: flagBtn(lang === 'es') },
+      ],
+
+      t: {
+        navWorks: U.navWorks, navHost: U.navHost,
+        missionH1: U.missionH1, missionP: U.missionP,
+        choose: U.choose, whatYouCanDo: U.whatYouCanDo, dragHint: U.dragHint,
+        findStay: U.findStay, onThisPage: U.onThisPage,
+        ctaTitle: U.ctaTitle, ctaBody: U.ctaBody(activeTribe), ctaBtn: U.findStayIn(activeName),
+        stubKicker: U.stubKicker, stubTitle: U.stubTitle(activeTribe), stubBody: U.stubBody(activeName), stubBtn: U.stubBtn,
+      },
+
+      sceneAmazonia: { ...this.sceneBase, opacity: showing === 'amazonia' ? 1 : 0 },
+      sceneKenya: { ...this.sceneBase, opacity: showing === 'kenya' ? 1 : 0 },
+
+      showName: L(shownLoc.name),
+      showRegion: L(shownLoc.region),
+
+      locsHome: this.LOCS.map((l) => {
+        const open = S.hover === l.id;
+        return {
+        id: l.id, flag: l.flag, tag: L(l.tag), ecosystem: L(l.ecosystem), tribeLine: L(l.tribeLine), country: L(l.country), activities: L(l.activities),
+        ringStyle: { position: 'absolute', inset: 0, border: '1.5px solid #F4EFE6', borderRadius: '14px', opacity: showing === l.id ? 1 : 0, transition: 'opacity .3s', pointerEvents: 'none' },
+        swatchStyle: { width: '48px', height: '48px', borderRadius: '11px', flex: 'none', background: l.gradient, boxShadow: 'inset 0 0 0 1px rgba(244,239,230,.28), 0 4px 14px rgba(0,0,0,.25)', alignSelf: 'flex-start' },
+        actWrapStyle: { overflow: 'hidden', maxHeight: open ? '160px' : '0px', opacity: open ? 1 : 0, marginTop: open ? '15px' : '0px', transition: 'max-height .4s ease, opacity .32s ease, margin-top .4s ease', position: 'relative' },
+        tagStyle: { fontFamily: "'IBM Plex Mono',monospace", fontSize: '10px', letterSpacing: '0.06em', textTransform: 'uppercase', whiteSpace: 'nowrap', flex: 'none', padding: '4px 9px', borderRadius: '20px', color: l.full ? '#0c2926' : 'rgba(244,239,230,.82)', background: l.full ? '#86BE9E' : 'rgba(244,239,230,.16)', border: l.full ? 'none' : '1px solid rgba(244,239,230,.3)' },
+        enter: () => this.enter(l.id),
+        over: () => this.setState({ hover: l.id }),
+        out: () => this.setState({ hover: null }),
+        };
+      }),
+
+      pills: this.LOCS.map((l) => ({
+        name: L(l.name), flag: l.flag,
+        style: { display: 'flex', alignItems: 'center', border: '1px solid #D8CDB8', background: l.id === S.loc ? '#2F6B4A' : 'transparent', color: l.id === S.loc ? '#F4EFE6' : '#5C564D', padding: '8px 15px 8px 12px', borderRadius: '22px', fontSize: '13.5px', cursor: 'pointer', transition: 'background .2s,color .2s' },
+        pick: () => this.pick(l.id),
+      })),
+
+      activeName: activeName,
+      activeRegion: L(active.region),
+      activeTagline: L(active.tagline),
+      activeTribe: activeTribe,
+      activeFlag: active.flag,
+      pageFull: active.full,
+      pageStub: !active.full,
+
+      navItems: this.SECTIONS.map((s) => {
+        const on = S.sec === s.id;
+        return {
+          id: s.id, nav: L(s.nav),
+          style: { display: 'flex', alignItems: 'center', gap: '12px', background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', padding: '9px 0', fontSize: '15px', color: on ? '#2A2723' : '#8C8475', fontWeight: on ? 600 : 400, transition: 'color .25s' },
+          dotStyle: { width: '18px', height: '2px', background: '#BE5A38', borderRadius: '2px', opacity: on ? 1 : 0, transition: 'opacity .25s', flex: 'none' },
+          go: () => this.goSec(s.id),
+        };
+      }),
+
+      sections: this.SECTIONS.map((s) => ({
+        id: s.id, kicker: L(s.kicker), title: L(s.title), body: L(s.body),
+        hasItems: !!s.hasItems,
+        items: (s.items || []).map((it) => ({ slot: L(it.slot), meta: L(it.meta), name: L(it.name), desc: L(it.desc) })),
+      })),
+    };
+  }
+}
+</script>
+</body>
+</html>

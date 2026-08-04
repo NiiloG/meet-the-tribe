@@ -1,0 +1,33 @@
+export interface CommunityRow {
+  id: string;
+  slug: string;
+  visible: boolean;
+  display_order: number;
+  full_featured: boolean;
+  name_en: string;
+  name_es: string;
+  tribe_name_en: string;
+  tribe_name_es: string;
+  country_en: string;
+  country_es: string;
+  tagline_en: string;
+  tagline_es: string;
+  ecosystem_en: string;
+  ecosystem_es: string;
+  tag_en: string;
+  tag_es: string;
+  activities_en: string[];
+  activities_es: string[];
+  lat: number;
+  lon: number;
+  flag_code: string;
+  accent_color: string;
+  tribe_color: string;
+  hero_gradient: string;
+  hero_overlay: string;
+  card_bg: string;
+  scene_gradient: string;
+  scene_mask: string;
+  video_path: string | null;
+  poster_path: string | null;
+}

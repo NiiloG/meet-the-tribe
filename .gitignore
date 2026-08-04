@@ -142,3 +142,11 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+.vercel
+
+# Large source media — served from Supabase Storage, not shipped in the repo.
+# Vercel and GitHub both reject files over 100 MB, and these are unreferenced
+# by the app (only /Yaguas/yaguas-poster.jpg is used, as a mobile fallback).
+public/Yaguas/*.mp4
+public/Yaguas/*.webm
+public/photos/

@@ -1,0 +1,1 @@
+ALTER TABLE tours ADD COLUMN IF NOT EXISTS recommended boolean DEFAULT false NOT NULL;
