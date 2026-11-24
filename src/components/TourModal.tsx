@@ -88,12 +88,17 @@ export default function TourModal({
 
   async function reloadPhotos() {
     if (!tour?.id) { setPhotos([]); return; }
-    const { data } = await getSb()
+    const q = (cols: string) => getSb()
       .from("tour_photos")
-      .select("id, storage_path, sort_order, is_cover")
+      .select(cols)
       .eq("tour_id", tour.id)
       .order("sort_order")
       .order("created_at");
+    // Retry without thumb_path if migration 025 hasn't run
+    type QRes = { data: TourPhoto[] | null; error: unknown };
+    let res = (await q("id, storage_path, thumb_path, sort_order, is_cover")) as unknown as QRes;
+    if (res.error) res = (await q("id, storage_path, sort_order, is_cover")) as unknown as QRes;
+    const data = res.data;
     if (data) {
       setPhotos(data as TourPhoto[]);
       const coverIdx = data.findIndex((p) => p.is_cover);
@@ -122,7 +127,22 @@ export default function TourModal({
 
   const title       = (l ? tour?.title_es   : tour?.title_en) ?? tour?.title ?? "";
   const gradient    = GRADIENTS[communitySlug] ?? GRADIENTS.amazonia;
-  const heroPhoto   = photos.length > 0 ? photos[heroIdx]?.storage_path : (tour?.image_path ?? null);
+  // Admins can still flip through photos in the banner; everyone else sees the
+  // cover as a fixed banner with the full set in a carousel underneath.
+  const isAdmin     = staff?.role === "admin";
+  const coverIdx    = Math.max(0, photos.findIndex((p) => p.is_cover));
+  const bannerIdx   = isAdmin ? heroIdx : coverIdx;
+  const heroPhoto   = photos.length > 0 ? photos[bannerIdx]?.storage_path : (tour?.image_path ?? null);
+
+  // Swipe between photos in the lightbox on touch screens
+  const touchX = useRef<number | null>(null);
+  function onLbTouchEnd(e: React.TouchEvent) {
+    if (touchX.current === null) return;
+    const dx = e.changedTouches[0].clientX - touchX.current;
+    touchX.current = null;
+    if (Math.abs(dx) < 40) return;
+    setLightboxIdx((i) => i === null ? i : Math.max(0, Math.min(photos.length - 1, i + (dx < 0 ? 1 : -1))));
+  }
 
   return (
     <div
@@ -145,14 +165,14 @@ export default function TourModal({
             <img
               src={imgUrl(heroPhoto)}
               alt={title}
-              onClick={() => setLightboxIdx(heroIdx)}
+              onClick={() => photos.length > 0 && setLightboxIdx(bannerIdx)}
               style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", cursor: "zoom-in" }}
             />
           )}
           <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,.58) 0%, transparent 55%)" }} />
 
           {/* Carousel controls */}
-          {mode === "view" && photos.length > 1 && (
+          {mode === "view" && isAdmin && photos.length > 1 && (
             <>
               {heroIdx > 0 && (
                 <button onClick={() => setHeroIdx((i) => i - 1)} style={heroArrowStyle("left")}>‹</button>
@@ -223,6 +243,11 @@ export default function TourModal({
 
         {/* ── Body ── */}
         <div style={{ padding: "0 22px 22px" }}>
+          {/* Photo carousel (non-admins) */}
+          {mode === "view" && !isAdmin && photos.length > 1 && (
+            <PhotoStrip photos={photos} title={title} onOpen={setLightboxIdx} />
+          )}
+
           {/* Chips + staff actions */}
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "10px 0 12px", borderBottom: "1px solid #E4DBC9" }}>
             {mode === "view" && tour && <>
@@ -251,7 +276,7 @@ export default function TourModal({
           </div>
 
           {mode === "view" && tour ? (
-            <ViewBody tour={tour} communitySlug={communitySlug} accentColor={accentColor} pageGuide={pageGuide} guideLocale={guideLocale ?? "es"} onOpenLightbox={() => setLightboxIdx(heroIdx)} onClose={onClose} />
+            <ViewBody tour={tour} communitySlug={communitySlug} accentColor={accentColor} pageGuide={pageGuide} guideLocale={guideLocale ?? "es"} onOpenLightbox={() => photos.length > 0 && setLightboxIdx(bannerIdx)} onClose={onClose} />
           ) : (
             <EditBody
               tour={tour}
@@ -273,6 +298,8 @@ export default function TourModal({
       {lightboxIdx !== null && photos.length > 0 && (
         <div
           onClick={() => setLightboxIdx(null)}
+          onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
+          onTouchEnd={onLbTouchEnd}
           style={{ position: "fixed", inset: 0, zIndex: 500, background: "rgba(0,0,0,.92)", display: "flex", alignItems: "center", justifyContent: "center" }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -296,6 +323,78 @@ export default function TourModal({
       )}
     </div>
   );
+}
+
+// ── Photo carousel ────────────────────────────────────────────────────────────
+
+function PhotoStrip({ photos, title, onOpen }: {
+  photos: TourPhoto[];
+  title: string;
+  onOpen: (i: number) => void;
+}) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(false);
+
+  function update() {
+    const el = trackRef.current;
+    if (!el) return;
+    setCanPrev(el.scrollLeft > 4);
+    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }
+
+  useEffect(() => {
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [photos.length]);
+
+  function scroll(dir: -1 | 1) {
+    const el = trackRef.current;
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
+  }
+
+  return (
+    <div style={{ position: "relative", marginTop: 14 }}>
+      {canPrev && <button aria-label="Previous photos" onClick={() => scroll(-1)} style={stripArrow("left")}>‹</button>}
+      <div
+        ref={trackRef}
+        onScroll={update}
+        style={{ display: "flex", gap: 10, overflowX: "auto", overflowY: "hidden", scrollSnapType: "x mandatory", scrollbarWidth: "none" }}
+      >
+        {photos.map((p, i) => (
+          <button
+            key={p.id}
+            onClick={() => onOpen(i)}
+            aria-label={`${title} — ${i + 1} / ${photos.length}`}
+            style={{
+              flex: "0 0 clamp(140px, 30%, 230px)", aspectRatio: "4/3",
+              border: "none", padding: 0, borderRadius: 10, overflow: "hidden",
+              cursor: "zoom-in", scrollSnapAlign: "start", background: "#E4DBC9", display: "block",
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={imgUrl(p.thumb_path || p.storage_path)}
+              alt=""
+              loading="lazy"
+              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            />
+          </button>
+        ))}
+      </div>
+      {canNext && <button aria-label="Next photos" onClick={() => scroll(1)} style={stripArrow("right")}>›</button>}
+    </div>
+  );
+}
+
+function stripArrow(side: "left" | "right"): React.CSSProperties {
+  return {
+    position: "absolute", top: "50%", [side]: 8, transform: "translateY(-50%)", zIndex: 2,
+    background: "rgba(42,39,35,.68)", backdropFilter: "blur(8px)", border: "none", color: "#F4EFE6",
+    width: 34, height: 34, borderRadius: "50%", fontSize: 24, lineHeight: 1, padding: 0,
+    cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+  };
 }
 
 // ── View body ─────────────────────────────────────────────────────────────────
