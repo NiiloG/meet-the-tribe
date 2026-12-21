@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { createClient } from "@/lib/supabase/browser";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useLocale } from "@/context/LocaleContext";
-import { compressImage, thumbPathFor } from "@/lib/imageUpload";
+import { compressImage, thumbPathFor, isImageFile, IMAGE_READ_ERROR } from "@/lib/imageUpload";
 import { ReorderButtons, moveItem } from "@/components/admin/Reorder";
 
 const TourMap = dynamic(() => import("./TourMap"), { ssr: false });
@@ -797,16 +797,21 @@ function EditBody({ tour, communitySlug, communityId, staffId, tourType, accentC
   }
 
   async function handleSingleImage(file: File | undefined) {
-    if (!file || !file.type.startsWith("image/")) return;
+    if (!file) return;
+    if (!isImageFile(file)) { alert(IMAGE_READ_ERROR); return; }
     if (file.size > 25 * 1024 * 1024) { alert("File too large — maximum 25 MB."); return; }
     setImgUploading(true);
-    const { full, thumb, ext } = await compressImage(file);
+    let full: Blob, thumb: Blob, ext: string;
+    try { ({ full, thumb, ext } = await compressImage(file)); }
+    catch (e) { alert(e instanceof Error ? e.message : String(e)); setImgUploading(false); return; }
     const path = `tours/${communitySlug}/${crypto.randomUUID()}.${ext}`;
     const { error: err } = await sb().storage.from("gallery").upload(path, full, { cacheControl: "3600", upsert: false });
     if (!err) {
       await sb().storage.from("gallery").upload(thumbPathFor(path), thumb, { cacheControl: "3600", upsert: false });
       if (draft.image_path) await sb().storage.from("gallery").remove([draft.image_path, thumbPathFor(draft.image_path)]);
       set("image_path", path);
+    } else {
+      alert(`Upload failed: ${err.message}`);
     }
     setImgUploading(false);
   }
@@ -969,9 +974,11 @@ function PhotoManager({ tourId, communitySlug, photos: propPhotos, accentColor, 
     let running = [...photos];
 
     for (const file of Array.from(files)) {
-      if (!file.type.startsWith("image/")) continue;
+      if (!isImageFile(file)) { alert(`${file.name}: ${IMAGE_READ_ERROR}`); continue; }
       if (file.size > 25 * 1024 * 1024) { alert("File too large — max 25 MB"); continue; }
-      const { full, thumb, ext } = await compressImage(file);
+      let full: Blob, thumb: Blob, ext: string;
+      try { ({ full, thumb, ext } = await compressImage(file)); }
+      catch (e) { alert(`${file.name}: ${e instanceof Error ? e.message : String(e)}`); continue; }
       const path      = `tours/${communitySlug}/${crypto.randomUUID()}.${ext}`;
       const thumbPath = thumbPathFor(path);
 

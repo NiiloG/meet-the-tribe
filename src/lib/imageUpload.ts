@@ -59,14 +59,75 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promi
   });
 }
 
+// ── HEIC (iPhone) support ─────────────────────────────────────────────────────
+// iPhones save photos as HEIC. Safari decodes it natively, but Chrome, Edge and
+// Firefox (Windows, Android) can't, and the storage bucket only accepts
+// JPEG/PNG/WebP/AVIF. So HEIC files the browser can't read are converted to
+// JPEG first. The converter (libheif compiled to wasm, ~3 MB) is pinned to an
+// exact version and only downloaded when such a photo is actually picked.
+const HEIC_CONVERTER_URL = "https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/heic-to.js";
+
+type HeicTo = (opts: { blob: Blob; type: string; quality?: number }) => Promise<Blob>;
+let heicToPromise: Promise<HeicTo> | null = null;
+
+function loadHeicConverter(): Promise<HeicTo> {
+  if (!heicToPromise) {
+    heicToPromise = import(/* webpackIgnore: true */ /* turbopackIgnore: true */ HEIC_CONVERTER_URL)
+      .then((m: { heicTo: HeicTo }) => m.heicTo);
+    heicToPromise.catch(() => { heicToPromise = null; }); // allow a retry
+  }
+  return heicToPromise;
+}
+
+/** HEIC/HEIF by MIME type or extension (Windows often reports an empty type). */
+export function isHeicFile(file: File): boolean {
+  return /^image\/hei[cf]/i.test(file.type) || /\.(heic|heif)$/i.test(file.name);
+}
+
+/** Accepts anything the browser calls an image, plus untyped HEIC files. */
+export function isImageFile(file: File): boolean {
+  return file.type.startsWith("image/") || isHeicFile(file);
+}
+
+/** Shown when a photo can't be read at all (in both site languages). */
+export const IMAGE_READ_ERROR =
+  "No se pudo leer esta foto. Prueba con JPG o PNG. / " +
+  "Couldn't read this photo. Try a JPG or PNG.";
+
+// Formats the storage bucket accepts as-is if the browser can't re-encode them
+const STORABLE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+
+async function decode(file: File): Promise<HTMLImageElement> {
+  try {
+    return await loadImage(file);
+  } catch (e) {
+    if (!isHeicFile(file)) throw e;
+    // Browser can't read HEIC: convert to JPEG, then decode that
+    const heicTo = await loadHeicConverter();
+    const jpeg = await heicTo({ blob: file, type: "image/jpeg", quality: 0.92 });
+    return loadImage(new File([jpeg], file.name.replace(/\.(heic|heif)$/i, ".jpg"), { type: "image/jpeg" }));
+  }
+}
+
 /**
  * Compress a picked file into full + thumbnail blobs.
- * Falls back to the original bytes if the browser can't decode it (e.g. HEIC on
- * some desktops) so an upload never hard-fails on an unsupported format.
+ * HEIC photos are converted when the browser can't read them. Throws an Error
+ * with IMAGE_READ_ERROR if the photo can't be read in any supported format —
+ * uploading the raw bytes would only be rejected by the storage bucket.
  */
 export async function compressImage(file: File): Promise<CompressedImage> {
+  let img: HTMLImageElement;
   try {
-    const img = await loadImage(file);
+    img = await decode(file);
+  } catch {
+    // Still storable as-is (e.g. AVIF on an older browser): upload the original
+    if (STORABLE_TYPES.includes(file.type)) {
+      return { full: file, thumb: file, ext: file.name.split(".").pop() || "jpg" };
+    }
+    throw new Error(IMAGE_READ_ERROR);
+  }
+
+  try {
 
     // Safari only gained WebP encoding in 14; fall back to JPEG when absent.
     const canWebp = document
@@ -81,13 +142,17 @@ export async function compressImage(file: File): Promise<CompressedImage> {
       toBlob(drawScaled(img, THUMB_MAX_EDGE), type, THUMB_QUALITY),
     ]);
 
-    // If compression somehow made it bigger, keep the original.
-    if (full.size >= file.size) {
+    // If compression somehow made it bigger, keep the original — unless the
+    // original is a format the bucket won't store (HEIC).
+    if (full.size >= file.size && STORABLE_TYPES.includes(file.type)) {
       return { full: file, thumb, ext: file.name.split(".").pop() || "jpg" };
     }
     return { full, thumb, ext };
   } catch {
-    return { full: file, thumb: file, ext: file.name.split(".").pop() || "jpg" };
+    if (STORABLE_TYPES.includes(file.type)) {
+      return { full: file, thumb: file, ext: file.name.split(".").pop() || "jpg" };
+    }
+    throw new Error(IMAGE_READ_ERROR);
   }
 }
 
