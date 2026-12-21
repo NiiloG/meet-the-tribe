@@ -1032,7 +1032,15 @@ function PhotoManager({ tourId, communitySlug, photos: propPhotos, accentColor, 
   async function movePhoto(index: number, dir: -1 | 1) {
     setOrdering(true);
     const next = await moveItem(photos, index, dir, getSb(), "tour_photos");
-    if (next) setPhotos(next);
+    if (next) {
+      setPhotos(next);
+    } else {
+      alert(l
+        ? "No se pudo guardar el nuevo orden. Solo el administrador o el guía asignado a este tour puede cambiarlo."
+        : "Couldn't save the new order. Only an admin or this tour's assigned guide can change it.");
+    }
+    // Sync the parent so the visitor view and carousel show the saved order
+    await onReload();
     setOrdering(false);
   }
 
@@ -1058,10 +1066,22 @@ function PhotoManager({ tourId, communitySlug, photos: propPhotos, accentColor, 
   }
 
   return (
+    <div>
+    {photos.length > 1 && (
+      <p style={{ fontSize: 11.5, color: "#8C8475", margin: "0 0 8px" }}>
+        {l
+          ? "Usa ← → para cambiar el orden en que los visitantes ven las fotos. La portada siempre aparece como banner."
+          : "Use ← → to change the order visitors see the photos in. The cover always shows as the banner."}
+      </p>
+    )}
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "flex-start" }}>
       {photos.map((photo, i) => (
         <div key={photo.id} style={{ flexShrink: 0, width: 110 }}>
           <div style={{ position: "relative" }}>
+            {/* Position in the visitor carousel */}
+            <div style={{ position: "absolute", top: 4, right: 4, background: "rgba(0,0,0,.62)", color: "#fff", fontSize: 10, fontWeight: 700, minWidth: 18, height: 18, borderRadius: 9, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 5px", fontFamily: "var(--font-mono)" }}>
+              {i + 1}
+            </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={imgUrl(photo.thumb_path || photo.storage_path)}
@@ -1106,6 +1126,7 @@ function PhotoManager({ tourId, communitySlug, photos: propPhotos, accentColor, 
           : <><span style={{ fontSize: 22, lineHeight: 1 }}>+</span><span style={{ fontSize: 10 }}>{l ? "Añadir fotos" : "Add photos"}</span></>
         }
       </label>
+    </div>
     </div>
   );
 }
