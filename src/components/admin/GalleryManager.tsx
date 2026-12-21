@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { createClient } from "@/lib/supabase/browser";
-import { compressImage, thumbPathFor } from "@/lib/imageUpload";
+import { compressImage, thumbPathFor, isImageFile } from "@/lib/imageUpload";
 import { ReorderButtons, moveItem } from "./Reorder";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -68,7 +68,7 @@ export default function GalleryManager({ pageSlug, userId }: Props) {
       return;
     }
     const file = files[0];
-    if (!file.type.startsWith("image/")) {
+    if (!isImageFile(file)) {
       setUploadError("Only image files are allowed.");
       return;
     }
@@ -83,7 +83,9 @@ export default function GalleryManager({ pageSlug, userId }: Props) {
     const supabase = getClient();
 
     // Resize + re-encode before upload, and store a small copy for the grid.
-    const { full, thumb, ext } = await compressImage(file);
+    let full: Blob, thumb: Blob, ext: string;
+    try { ({ full, thumb, ext } = await compressImage(file)); }
+    catch (e) { setUploadError(e instanceof Error ? e.message : String(e)); setUploading(false); return; }
     const path      = `${pageSlug}/${crypto.randomUUID()}.${ext}`;
     const thumbPath = thumbPathFor(path);
 

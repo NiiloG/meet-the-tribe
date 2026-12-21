@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useEffect } from "react";
+import { loadLandTest, fibonacciSphere, LAND_50M } from "@/lib/landMask";
 
 export interface GlobePin {
   id: string;
@@ -26,12 +27,6 @@ interface Props {
   onPinClick?: (id: string) => void;
   onPinHover?: (id: string) => void;
   onPinLeave?: () => void;
-}
-
-declare global {
-  interface Window {
-    __mttTopo?: unknown;
-  }
 }
 
 
@@ -77,15 +72,8 @@ export default function Globe({ pins, activePinId, onPinClick, onPinHover, onPin
 
   // Build Fibonacci sphere + pin vectors on mount
   useEffect(() => {
-    const N = 10400;
-    const pts: number[][] = [];
-    const ga = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < N; i++) {
-      const y = 1 - (i / (N - 1)) * 2;
-      const r = Math.sqrt(1 - y * y);
-      const th = ga * i;
-      pts.push([Math.cos(th) * r, y, Math.sin(th) * r, 0]);
-    }
+    // 4th component = 1 when the point is on land (filled once data loads)
+    const pts: number[][] = fibonacciSphere(10400).map(([x, y, z]) => [x, y, z, 0]);
     ptsRef.current = pts;
 
     const ll = (lat: number, lon: number): [number, number, number] => {
@@ -108,117 +96,15 @@ export default function Globe({ pins, activePinId, onPinClick, onPinHover, onPin
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function loadGeo(pts: number[][]) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sample = (topo: any) => {
-      try {
-        const tf = topo.transform || { scale: [1, 1], translate: [0, 0] };
-        const [scx, scy] = tf.scale;
-        const [tx, ty] = tf.translate;
-        const arcs = topo.arcs;
-
-        const arcPts = (i: number): [number, number][] => {
-          const rev = i < 0;
-          const idx = rev ? ~i : i;
-          const a = arcs[idx];
-          let x = 0,
-            y = 0;
-          const out: [number, number][] = [];
-          for (let k = 0; k < a.length; k++) {
-            x += a[k][0];
-            y += a[k][1];
-            out.push([x * scx + tx, y * scy + ty]);
-          }
-          return rev ? out.reverse() : out;
-        };
-
-        const ring = (arr: number[]): [number, number][] => {
-          const result: [number, number][] = [];
-          for (let k = 0; k < arr.length; k++) {
-            const p = arcPts(arr[k]);
-            const slice = k > 0 ? p.slice(1) : p;
-            for (const pt of slice) result.push(pt);
-          }
-          return result;
-        };
-
-        // Keep each polygon's rings grouped so holes stay bound to their outer
-        // ring. Flattening them (the previous approach) is what let lakes and
-        // shared country borders be misread as land.
-        const polygons: [number, number][][][] = [];
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const walk = (geom: any) => {
-          if (!geom) return;
-          if (geom.type === "Polygon") {
-            polygons.push(geom.arcs.map((r: number[]) => ring(r)));
-          } else if (geom.type === "MultiPolygon") {
-            geom.arcs.forEach((poly: number[][]) =>
-              polygons.push(poly.map((r) => ring(r)))
-            );
-          } else if (geom.type === "GeometryCollection") {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            geom.geometries.forEach((g: any) => walk(g));
-          }
-        };
-        walk(topo.objects.land);
-
-        // Rasterise land into an equirectangular bitmap and sample it per point.
-        // The canvas fill rule resolves winding, holes and shared borders exactly,
-        // so there is no ray-casting parity to get wrong.
-        const MW = 2048, MH = 1024;
-        const mask = document.createElement("canvas");
-        mask.width = MW;
-        mask.height = MH;
-        const mc = mask.getContext("2d", { willReadFrequently: true });
-        if (!mc) return;
-        mc.fillStyle = "#000";
-        mc.fillRect(0, 0, MW, MH);
-        mc.fillStyle = "#fff";
-
-        for (const rings of polygons) {
-          // Draw at −360°/0°/+360° so shapes meeting the anti-meridian wrap
-          // cleanly instead of smearing a band across the map.
-          for (const shift of [-360, 0, 360]) {
-            mc.beginPath();
-            for (const r of rings) {
-              for (let k = 0; k < r.length; k++) {
-                const px = ((r[k][0] + shift + 180) / 360) * MW;
-                const py = ((90 - r[k][1]) / 180) * MH;
-                if (k === 0) mc.moveTo(px, py);
-                else mc.lineTo(px, py);
-              }
-              mc.closePath();
-            }
-            mc.fill("evenodd");
-          }
-        }
-
-        const data = mc.getImageData(0, 0, MW, MH).data;
-        for (const pt of pts) {
-          const lat = (Math.asin(Math.max(-1, Math.min(1, pt[1]))) * 180) / Math.PI;
-          const lon = (Math.atan2(pt[0], pt[2]) * 180) / Math.PI;
-          let px = Math.floor(((lon + 180) / 360) * MW);
-          let py = Math.floor(((90 - lat) / 180) * MH);
-          if (px < 0) px = 0; else if (px >= MW) px = MW - 1;
-          if (py < 0) py = 0; else if (py >= MH) py = MH - 1;
-          pt[3] = data[(py * MW + px) * 4] > 127 ? 1 : 0;
-        }
-        landReadyRef.current = true;
-      } catch {
-        // silently ignore geo errors
+    loadLandTest(LAND_50M, 2048).then((isLand) => {
+      if (!isLand) return; // no data: keep drawing the plain dotted sphere
+      for (const pt of pts) {
+        const lat = (Math.asin(Math.max(-1, Math.min(1, pt[1]))) * 180) / Math.PI;
+        const lon = (Math.atan2(pt[0], pt[2]) * 180) / Math.PI;
+        pt[3] = isLand(lat, lon) ? 1 : 0;
       }
-    };
-
-    if (window.__mttTopo) {
-      sample(window.__mttTopo);
-      return;
-    }
-    fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/land-50m.json")
-      .then((r) => r.json())
-      .then((topo) => {
-        window.__mttTopo = topo;
-        sample(topo);
-      })
-      .catch(() => {});
+      landReadyRef.current = true;
+    });
   }
 
   // Animation loop

@@ -74,6 +74,21 @@ body {
   background: #BE5A38;
 }
 
+/* Tour rows: side arrows replace the scrollbar; snap card by card */
+.tour-row {
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 40px;
+}
+.tour-row::-webkit-scrollbar {
+  display: none;
+}
+
+/* Short screens: drop the "Included" line so the whole card fits */
+@media (max-height: 720px) {
+  .tour-card-included { display: none !important; }
+}
+
 /* ── Accessibility ────────────────────────────────────────────────────────── */
 
 /* Visible keyboard focus ring — terracotta to match brand */
@@ -159,6 +174,7 @@ body {
     margin-right: 0 !important;
     padding-right: 12px !important;
   }
+  .tour-row { scroll-padding-left: 0; }
 
   /* Tour modal: single-column info grid */
   .modal-view-grid { grid-template-columns: 1fr !important; }
