@@ -491,9 +491,10 @@ function HeroSection({ community, locale, communityId, heroImagePath, staff, onH
     if (!communityId) return;
     setUploading(true);
     const sb  = createClient();
-    const ext  = file.name.split(".").pop();
+    let full: Blob, ext: string;
+    try { ({ full, ext } = await compressImage(file)); }
+    catch (e) { alert(e instanceof Error ? e.message : String(e)); setUploading(false); return; }
     const path = `sections/${community.slug}/hero/${crypto.randomUUID()}.${ext}`;
-    const { full } = await compressImage(file);
     const { error: storErr } = await sb.storage.from("gallery").upload(path, full);
     if (storErr) { alert("Upload failed: " + storErr.message); setUploading(false); return; }
     await sb.from("page_sections").upsert({ community_id: communityId, section_id: "hero", image_path: path, updated_at: new Date().toISOString() }, { onConflict: "community_id,section_id" });
@@ -558,9 +559,10 @@ function SectionImageUploader({ sectionId, communityId, communitySlug, currentPa
     if (!communityId) return;
     setUploading(true);
     const sb  = createClient();
-    const ext  = file.name.split(".").pop();
+    let full: Blob, ext: string;
+    try { ({ full, ext } = await compressImage(file)); }
+    catch (e) { alert(e instanceof Error ? e.message : String(e)); setUploading(false); return; }
     const path = `sections/${communitySlug}/${sectionId}/${crypto.randomUUID()}.${ext}`;
-    const { full } = await compressImage(file);
     const { error: storErr } = await sb.storage.from("gallery").upload(path, full);
     if (storErr) { alert("Upload failed: " + storErr.message); setUploading(false); return; }
     await sb.from("page_sections").upsert({ community_id: communityId, section_id: sectionId, image_path: path, updated_at: new Date().toISOString() }, { onConflict: "community_id,section_id" });
@@ -644,13 +646,16 @@ function ProcessCard({
     if (!communityId) return;
     setUploading2(true);
     const sb  = createClient();
-    const ext  = file.name.split(".").pop();
+    let full: Blob, ext: string;
+    try { ({ full, ext } = await compressImage(file)); }
+    catch (e) { alert(e instanceof Error ? e.message : String(e)); setUploading2(false); return; }
     const path = `sections/${communitySlug}/${sectionId}-item-${itemIndex}/${crypto.randomUUID()}.${ext}`;
-    const { full } = await compressImage(file);
     const { error } = await sb.storage.from("gallery").upload(path, full);
     if (!error) {
       await sb.from("page_sections").upsert({ community_id: communityId, section_id: `${sectionId}-item-${itemIndex}`, image_path: path, updated_at: new Date().toISOString() }, { onConflict: "community_id,section_id" });
       onImageUploaded(path);
+    } else {
+      alert("Upload failed: " + error.message);
     }
     setUploading2(false);
   }

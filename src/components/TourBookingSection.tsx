@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { useLocale } from "@/context/LocaleContext";
 import TourModal, { type TourFull } from "./TourModal";
-import { onCardEnter, onCardLeave, CARD_SHADOW_REST, CARD_TRANSITION } from "@/lib/cardHover";
+import { CARD_SHADOW_REST, CARD_TRANSITION } from "@/lib/cardHover";
 
 interface Staff {
   id: string;
@@ -169,18 +169,29 @@ function TourRow({
   const { locale } = useLocale();
   const l = locale === "es";
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(false);
 
-  useEffect(() => {
+  function updateArrows() {
     const el = scrollRef.current;
     if (!el) return;
-    const handler = (e: WheelEvent) => {
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      e.preventDefault();
-      el.scrollLeft += e.deltaY * 1.2;
-    };
-    el.addEventListener("wheel", handler, { passive: false });
-    return () => el.removeEventListener("wheel", handler);
-  }, []);
+    setCanPrev(el.scrollLeft > 4);
+    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }
+
+  useEffect(() => {
+    updateArrows();
+    window.addEventListener("resize", updateArrows);
+    return () => window.removeEventListener("resize", updateArrows);
+  }, [tours.length]); // eslint-disable-line
+
+  // One card per click; scroll-snap lands it cleanly on the card edge.
+  function step(dir: -1 | 1) {
+    const el = scrollRef.current;
+    if (!el) return;
+    const card = el.querySelector<HTMLElement>("[data-tour-card]");
+    el.scrollBy({ left: dir * (card ? card.offsetWidth + CARD_GAP : 328), behavior: "smooth" });
+  }
 
   return (
     <div>
@@ -214,18 +225,22 @@ function TourRow({
       {/* Horizontal scroll row */}
       {tours.length > 0 && (
         <div style={{ position: "relative" }}>
+          {canPrev && <RowArrow side="left" color={accentColor} label={l ? "Tours anteriores" : "Previous tours"} onClick={() => step(-1)} />}
+          {canNext && <RowArrow side="right" color={accentColor} label={l ? "Más tours" : "More tours"} onClick={() => step(1)} />}
           <div
             ref={scrollRef}
-            className="tour-carousel"
+            onScroll={updateArrows}
+            className="tour-carousel tour-row"
             style={{
               display: "flex",
-              gap: 18,
+              gap: CARD_GAP,
               overflowX: "auto",
-              paddingTop: 120,
-              marginTop: -110,
+              /* room for the hover lift and shadow */
+              paddingTop: 16,
+              marginTop: -12,
               paddingLeft: 40,
               marginLeft: -40,
-              paddingBottom: 20,
+              paddingBottom: 28,
               /* extend right to viewport edge past section padding */
               marginRight: "calc(-1 * clamp(20px,3vw,48px))",
               paddingRight: "clamp(20px,3vw,48px)",
@@ -250,6 +265,34 @@ function TourRow({
   );
 }
 
+const CARD_GAP = 18;
+
+function RowArrow({ side, color, label, onClick }: {
+  side: "left" | "right"; color: string; label: string; onClick: () => void;
+}) {
+  return (
+    <button
+      aria-label={label}
+      onClick={onClick}
+      style={{
+        position: "absolute", top: "50%", [side]: -8, transform: "translateY(-50%)", zIndex: 5,
+        width: 50, height: 50, borderRadius: "50%", padding: 0,
+        background: "#fff", color, border: "1px solid #E4DBC9",
+        boxShadow: "0 8px 24px rgba(42,39,35,.24)",
+        display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
+      }}
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={side === "left" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
+      </svg>
+    </button>
+  );
+}
+
+// Tour cards use a small lift so the whole card stays on screen while hovered
+const TOUR_HOVER_TRANSFORM = "translateY(-6px)";
+const TOUR_HOVER_SHADOW    = "0 18px 40px rgba(42,39,35,.20)";
+
 // ── Card (compact preview, no packables) ──────────────────────────────────────
 
 function TourCard({
@@ -272,6 +315,7 @@ function TourCard({
 
   return (
     <div
+      data-tour-card
       onClick={onClick}
       role="button"
       tabIndex={0}
@@ -279,6 +323,7 @@ function TourCard({
       style={{
         width: 310,
         flexShrink: 0,
+        scrollSnapAlign: "start",
         border: "1px solid",
         borderColor: !tour.active ? "#D8CDB8" : "#E4DBC9",
         borderRadius: 16,
@@ -291,8 +336,8 @@ function TourCard({
         transition: CARD_TRANSITION,
         boxShadow: CARD_SHADOW_REST,
       }}
-      onMouseEnter={(e) => onCardEnter(e.currentTarget as HTMLDivElement)}
-      onMouseLeave={(e) => onCardLeave(e.currentTarget as HTMLDivElement)}
+      onMouseEnter={(e) => { e.currentTarget.style.transform = TOUR_HOVER_TRANSFORM; e.currentTarget.style.boxShadow = TOUR_HOVER_SHADOW; }}
+      onMouseLeave={(e) => { e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = CARD_SHADOW_REST; }}
     >
       {/* Staff hidden badge */}
       {staff && !tour.active && (
@@ -302,7 +347,7 @@ function TourCard({
       )}
 
       {/* Image */}
-      <div style={{ aspectRatio: "16 / 10", position: "relative", background: gradient, overflow: "hidden", flexShrink: 0 }}>
+      <div style={{ aspectRatio: "16 / 9", position: "relative", background: gradient, overflow: "hidden", flexShrink: 0 }}>
         {tour.image_path && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={imgUrl(tour.image_path)} alt={title} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
@@ -324,9 +369,9 @@ function TourCard({
       </div>
 
       {/* Content */}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: "16px 16px 14px" }}>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: "14px 16px 14px" }}>
         {/* Chips */}
-        <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 10 }}>
+        <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 8 }}>
           {tour.duration_hours != null && (
             <SmChip>{tour.duration_hours < 24 ? `${tour.duration_hours}h` : `${Math.round(tour.duration_hours / 24)} ${l ? "días" : "days"}`}</SmChip>
           )}
@@ -335,13 +380,13 @@ function TourCard({
         </div>
 
         {/* Title */}
-        <h4 style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em", color: "#2A2723", margin: "0 0 8px", lineHeight: 1.25 }}>
+        <h4 style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em", color: "#2A2723", margin: "0 0 6px", lineHeight: 1.25 }}>
           {title}
         </h4>
 
-        {/* Description — 3-line clamp */}
+        {/* Description — 2-line clamp */}
         {desc && (
-          <p style={{ fontSize: 13, lineHeight: 1.6, color: "#5C564D", margin: "0 0 10px", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+          <p style={{ fontSize: 13, lineHeight: 1.55, color: "#5C564D", margin: "0 0 10px", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
             {desc}
           </p>
         )}
@@ -358,41 +403,25 @@ function TourCard({
           </div>
         )}
 
-        {/* Included preview — first 3 only */}
+        {/* Included — one compact line (full list is in the modal); hidden on short screens */}
         {included.length > 0 && (
-          <div style={{ marginBottom: 10 }}>
-            <div style={{ fontSize: 10, fontFamily: "var(--font-mono)", letterSpacing: ".12em", textTransform: "uppercase", color: "#2F6B4A", marginBottom: 5 }}>
+          <p className="tour-card-included" style={{ fontSize: 12.5, color: "#2A2723", lineHeight: 1.5, margin: "0 0 10px", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+            <span style={{ fontSize: 10, fontFamily: "var(--font-mono)", letterSpacing: ".12em", textTransform: "uppercase", color: "#2F6B4A", marginRight: 6 }}>
               ✓ {l ? "Incluido" : "Included"}
-            </div>
-            <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 3 }}>
-              {included.slice(0, 3).map((item) => (
-                <li key={item} style={{ fontSize: 12.5, color: "#2A2723", display: "flex", gap: 6, lineHeight: 1.35 }}>
-                  <span style={{ color: "#2F6B4A", flexShrink: 0 }}>·</span>{item}
-                </li>
-              ))}
-              {included.length > 3 && (
-                <li style={{ fontSize: 12, color: "#8C8475" }}>+{included.length - 3} {l ? "más" : "more"}</li>
-              )}
-            </ul>
-          </div>
+            </span>
+            {included.join(" · ")}
+          </p>
         )}
 
-        {/* Footer */}
-        <div style={{ marginTop: "auto", paddingTop: 10, borderTop: "1px solid #F0EAE0", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        {/* Footer — price + Book now (opens the modal with the full booking form) */}
+        <div style={{ marginTop: "auto", paddingTop: 12, borderTop: "1px solid #F0EAE0", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
           {tour.price_usd != null
             ? <span style={{ fontSize: 15, fontWeight: 700, color: accentColor }}>${tour.price_usd} <span style={{ fontSize: 11, fontWeight: 400, color: "#8C8475" }}>USD</span></span>
             : <span style={{ fontSize: 12, color: "#B0A898" }}>{l ? "Precio a consultar" : "Price on request"}</span>
           }
-          <span style={{ fontSize: 12, color: accentColor, fontWeight: 600 }}>
-            {l ? "Ver más →" : "View →"}
-          </span>
-        </div>
-
-        {/* Book now — opens the modal with the full booking form */}
-        <div style={{ paddingTop: 10 }}>
           <button
             onClick={(e) => { e.stopPropagation(); onClick(); }}
-            style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, background: "#BE5A38", color: "#F4EFE6", border: "none", borderRadius: 9, padding: "10px 0", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}
+            style={{ background: "#BE5A38", color: "#F4EFE6", border: "none", borderRadius: 9, padding: "9px 18px", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", flexShrink: 0 }}
           >
             {l ? "Reservar ahora" : "Book now"}
           </button>

@@ -338,9 +338,10 @@ function AboutImageUploader({ sectionId, currentPath, onUploaded }: {
     if (file.size > 25 * 1024 * 1024) { alert("File too large — maximum 25 MB."); return; }
     setUploading(true);
     const sb = createClient();
-    const ext  = file.name.split(".").pop();
+    let full: Blob, ext: string;
+    try { ({ full, ext } = await compressImage(file)); }
+    catch (e) { alert(e instanceof Error ? e.message : String(e)); setUploading(false); return; }
     const path = `sections/about/${sectionId}/${crypto.randomUUID()}.${ext}`;
-    const { full } = await compressImage(file);
     const { error: storErr } = await sb.storage.from("gallery").upload(path, full);
     if (storErr) { alert("Upload failed: " + storErr.message); setUploading(false); return; }
     await sb.from("static_sections").upsert({

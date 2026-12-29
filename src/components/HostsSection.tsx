@@ -113,6 +113,15 @@ export default function HostsSection({
   );
 }
 
+// Show the visitor's language, falling back to the other one so a field filled
+// in only one language never shows up blank.
+function localized(m: { role_en: string; role_es: string; bio_en: string; bio_es: string }, es: boolean) {
+  return {
+    role: (es ? m.role_es || m.role_en : m.role_en || m.role_es) || "",
+    bio:  (es ? m.bio_es  || m.bio_en  : m.bio_en  || m.bio_es)  || "",
+  };
+}
+
 // ── Card ─────────────────────────────────────────────────────────────────────
 
 function HostCard({ member, staff, locale, onClick }: {
@@ -122,8 +131,7 @@ function HostCard({ member, staff, locale, onClick }: {
   onClick: () => void;
 }) {
   const l = locale === "es";
-  const role = (l ? member.role_es : member.role_en) || "";
-  const bio  = (l ? member.bio_es  : member.bio_en)  || "";
+  const { role, bio } = localized(member, l);
 
   return (
     <div
@@ -202,19 +210,44 @@ function HostModal({ member, communityId, communitySlug, staff, locale, onClose,
 }) {
   const isNew = member === null;
   const [mode, setMode] = useState<"view" | "edit">(isNew ? "edit" : "view");
-  const [draft, setDraft] = useState({ ...(member ?? BLANK), active: member?.active ?? true });
+  const initialDraft = useRef({ ...(member ?? BLANK), active: member?.active ?? true });
+  const [draft, setDraft] = useState(initialDraft.current);
   const [saving, setSaving] = useState(false);
+  const [errMsg, setErrMsg] = useState<string | null>(null);
   const [imgFile, setImgFile] = useState<File | null>(null);
   const [imgPreview, setImgPreview] = useState<string | null>(null);
   const sbRef = useRef(createClient());
+  const downOnBackdrop = useRef(false);
   const l = locale === "es";
 
+  const isDirty = mode === "edit" && (!!imgFile || JSON.stringify(draft) !== JSON.stringify(initialDraft.current));
+
+  // Never throw away typed text silently: ask before closing with unsaved edits
+  function requestClose() {
+    if (saving) return;
+    if (isDirty && !confirm(l ? "Tienes cambios sin guardar. ¿Descartarlos?" : "You have unsaved changes. Discard them?")) return;
+    onClose();
+  }
+
+  function cancelEdit() {
+    if (isNew) { requestClose(); return; }
+    setDraft(initialDraft.current);
+    setImgFile(null);
+    setImgPreview(null);
+    setErrMsg(null);
+    setMode("view");
+  }
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") requestClose(); };
     document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
+
+  useEffect(() => {
     document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
-  }, [onClose]);
+    return () => { document.body.style.overflow = ""; };
+  }, []);
 
   function handleImg(file: File) {
     if (file.size > 25 * 1024 * 1024) { alert("File too large — maximum 25 MB."); return; }
@@ -223,59 +256,94 @@ function HostModal({ member, communityId, communitySlug, staff, locale, onClose,
   }
 
   async function save() {
-    if (!communityId) return;
+    setErrMsg(null);
+    if (!communityId) {
+      setErrMsg(l ? "La comunidad aún no ha cargado. Inténtalo de nuevo en un momento." : "Community not loaded yet — try again in a moment.");
+      return;
+    }
     setSaving(true);
     const sb = sbRef.current;
     let imagePath = draft.image_path ?? null;
+    let uploadedPath: string | null = null;
 
-    if (imgFile) {
-      const ext  = imgFile.name.split(".").pop();
-      const path = `members/${communitySlug}/${crypto.randomUUID()}.${ext}`;
-      const { full } = await compressImage(imgFile);
-      const { error } = await sb.storage.from("gallery").upload(path, full, { upsert: false });
-      if (!error) imagePath = path;
+    try {
+      if (imgFile) {
+        const { full, ext } = await compressImage(imgFile);
+        const path = `members/${communitySlug}/${crypto.randomUUID()}.${ext}`;
+        const { error } = await sb.storage.from("gallery").upload(path, full, { upsert: false });
+        if (error) throw new Error((l ? "No se pudo subir la foto: " : "Photo upload failed: ") + error.message);
+        imagePath = uploadedPath = path;
+      }
+
+      const row = {
+        community_id: communityId,
+        name: draft.name,
+        role_en: draft.role_en,
+        role_es: draft.role_es,
+        bio_en: draft.bio_en,
+        bio_es: draft.bio_es,
+        image_path: imagePath,
+        active: draft.active,
+      };
+
+      // .select() makes a silent RLS refusal (0 rows, no error) detectable
+      const { data, error } = isNew
+        ? await sb.from("community_members").insert(row).select("id")
+        : await sb.from("community_members").update(row).eq("id", member!.id).select("id");
+
+      if (error) {
+        throw new Error(error.message.includes("member_cap_reached")
+          ? (l ? "Máximo 12 perfiles por comunidad." : "Maximum 12 profiles per community.")
+          : error.message);
+      }
+      if (!data?.length) {
+        throw new Error(l
+          ? "No se guardó: la sesión pudo haber expirado. Vuelve a iniciar sesión e inténtalo de nuevo."
+          : "Not saved — your session may have expired. Log in again and retry.");
+      }
+    } catch (e: unknown) {
+      if (uploadedPath) await sb.storage.from("gallery").remove([uploadedPath]);
+      setErrMsg(e instanceof Error ? e.message : String(e));
+      setSaving(false);
+      return;
     }
 
-    const row = {
-      community_id: communityId,
-      name: draft.name,
-      role_en: draft.role_en,
-      role_es: draft.role_es,
-      bio_en: draft.bio_en,
-      bio_es: draft.bio_es,
-      image_path: imagePath,
-      active: draft.active,
-    };
-
-    if (isNew) {
-      await sb.from("community_members").insert(row);
-    } else {
-      await sb.from("community_members").update(row).eq("id", member!.id);
+    // Replaced photo: remove the old file so it doesn't linger in storage
+    if (uploadedPath && member?.image_path) {
+      await sb.storage.from("gallery").remove([member.image_path]);
     }
-    await onDone();
     setSaving(false);
+    await onDone();
   }
 
   async function remove() {
     if (!member || !confirm(l ? "¿Eliminar este perfil?" : "Delete this profile?")) return;
+    setErrMsg(null);
     setSaving(true);
+    const { data, error } = await sbRef.current.from("community_members").delete().eq("id", member.id).select("id");
+    if (error || !data?.length) {
+      setErrMsg(error?.message ?? (l ? "No se pudo eliminar el perfil." : "Couldn't delete the profile."));
+      setSaving(false);
+      return;
+    }
     // Remove the photo too, or it stays in the bucket with nothing pointing at it
     if (member.image_path) {
       await sbRef.current.storage.from("gallery").remove([member.image_path]);
     }
-    await sbRef.current.from("community_members").delete().eq("id", member.id);
-    await onDone();
     setSaving(false);
+    await onDone();
   }
 
-  const displayName  = (l ? draft.name : draft.name) || (l ? "Sin nombre" : "Unnamed");
-  const displayRole  = (l ? draft.role_es : draft.role_en) || "";
-  const displayBio   = (l ? draft.bio_es  : draft.bio_en)  || "";
+  const displayName  = draft.name || (l ? "Sin nombre" : "Unnamed");
+  const { role: displayRole, bio: displayBio } = localized(draft, l);
   const photoSrc     = imgPreview ?? (draft.image_path ? imgUrl(draft.image_path) : null);
 
   return (
     <div
-      onClick={onClose}
+      // Close only on a real click on the backdrop — not when a text selection
+      // started inside the form and the mouse was released outside it.
+      onMouseDown={(e) => { downOnBackdrop.current = e.target === e.currentTarget; }}
+      onClick={(e) => { if (downOnBackdrop.current && e.target === e.currentTarget) requestClose(); }}
       style={{ position: "fixed", inset: 0, zIndex: 900, background: "rgba(22,18,14,.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}
     >
       <div
@@ -297,7 +365,7 @@ function HostModal({ member, communityId, communitySlug, staff, locale, onClose,
                 {l ? "Editar" : "Edit"}
               </button>
             )}
-            <button onClick={onClose} style={{ background: "none", border: "none", fontSize: 22, cursor: "pointer", color: "#8C8475", lineHeight: 1, padding: "4px 6px" }}>×</button>
+            <button onClick={requestClose} style={{ background: "none", border: "none", fontSize: 22, cursor: "pointer", color: "#8C8475", lineHeight: 1, padding: "4px 6px" }}>×</button>
           </div>
         </div>
 
@@ -328,11 +396,12 @@ function HostModal({ member, communityId, communitySlug, staff, locale, onClose,
               photoPreview={photoSrc}
               onImgChange={handleImg}
               saving={saving}
+              errMsg={errMsg}
               isNew={isNew}
               locale={locale}
               onSave={save}
               onDelete={remove}
-              onCancel={isNew ? onClose : () => setMode("view")}
+              onCancel={cancelEdit}
             />
           )}
         </div>
@@ -343,12 +412,13 @@ function HostModal({ member, communityId, communitySlug, staff, locale, onClose,
 
 // ── Edit form ─────────────────────────────────────────────────────────────────
 
-function EditForm({ draft, setDraft, photoPreview, onImgChange, saving, isNew, locale, onSave, onDelete, onCancel }: {
+function EditForm({ draft, setDraft, photoPreview, onImgChange, saving, errMsg, isNew, locale, onSave, onDelete, onCancel }: {
   draft: Omit<HostMember, "id" | "sort_order"> & { active: boolean };
   setDraft: React.Dispatch<React.SetStateAction<typeof draft>>;
   photoPreview: string | null;
   onImgChange: (f: File) => void;
   saving: boolean;
+  errMsg: string | null;
   isNew: boolean;
   locale: string;
   onSave: () => void;
@@ -417,6 +487,12 @@ function EditForm({ draft, setDraft, photoPreview, onImgChange, saving, isNew, l
         <input type="checkbox" checked={draft.active} onChange={(e) => setDraft((d) => ({ ...d, active: e.target.checked }))} />
         <span style={{ fontSize: 14, color: "#2A2723" }}>{l ? "Visible para visitantes" : "Visible to visitors"}</span>
       </label>
+
+      {errMsg && (
+        <p role="alert" style={{ fontSize: 13, color: "#BE3A18", background: "rgba(190,90,56,.07)", border: "1px solid rgba(190,90,56,.25)", borderRadius: 8, padding: "9px 13px", margin: "0 0 14px" }}>
+          {errMsg}
+        </p>
+      )}
 
       {/* Actions */}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>

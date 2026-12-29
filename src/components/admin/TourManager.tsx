@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/browser";
-import { compressImage, thumbPathFor } from "@/lib/imageUpload";
+import { compressImage, thumbPathFor, isImageFile } from "@/lib/imageUpload";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 interface Tour {
@@ -441,12 +441,14 @@ function TourImageUpload({
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
-    if (!file.type.startsWith("image/")) { setError("Images only."); return; }
+    if (!isImageFile(file)) { setError("Images only."); return; }
     if (file.size > 25 * 1024 * 1024) { alert("File too large — maximum 25 MB."); return; }
     setUploading(true);
     setError("");
     const sb = getClient();
-    const { full, thumb, ext } = await compressImage(file);
+    let full: Blob, thumb: Blob, ext: string;
+    try { ({ full, thumb, ext } = await compressImage(file)); }
+    catch (e) { setError(e instanceof Error ? e.message : String(e)); setUploading(false); return; }
     const path = `tours/${pageSlug}/${crypto.randomUUID()}.${ext}`;
     const { error: storErr } = await sb.storage.from("gallery").upload(path, full, { cacheControl: "3600", upsert: false });
     if (storErr) { setError("Upload error: " + storErr.message); setUploading(false); return; }

@@ -7,7 +7,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  *
  * Renumbers the whole list rather than swapping two values: existing rows all
  * default sort_order to 0, and swapping two equal numbers changes nothing.
- * Returns the reordered array, or null if the move would fall off either end.
+ * Returns the reordered array, or null if the move would fall off either end
+ * or the database didn't save it (an RLS refusal updates 0 rows without an
+ * error, so each update is checked for the row it should have touched).
  */
 export async function moveItem<T extends { id: string }>(
   items: T[],
@@ -23,9 +25,13 @@ export async function moveItem<T extends { id: string }>(
   const next = [...items];
   [next[index], next[target]] = [next[target], next[index]];
 
-  await Promise.all(
-    next.map((item, i) => sb.from(table).update({ [column]: i }).eq("id", item.id))
+  const results = await Promise.all(
+    next.map((item, i) => sb.from(table).update({ [column]: i }).eq("id", item.id).select("id"))
   );
+  if (results.some((r) => r.error || !r.data?.length)) {
+    console.error(`Reorder on ${table} failed`, results.find((r) => r.error)?.error ?? "no rows updated");
+    return null;
+  }
   return next;
 }
 
