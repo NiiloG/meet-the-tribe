@@ -362,7 +362,10 @@ export default function CommunityPage({ slug }: { slug: string }) {
                       </div>
                     )}
 
-                    <div className="section-left-content" style={{ position: "relative", zIndex: 1, maxWidth: showPhoto ? "62%" : "72ch", minWidth: 0 }}>
+                    {/* While editing, sit above the card row below: its hover-room
+                        padding (marginTop −110) overlaps the bottom of this block
+                        and would otherwise swallow clicks on Save / Cancel. */}
+                    <div className="section-left-content" style={{ position: "relative", zIndex: editingSection === s.id ? 2 : 1, maxWidth: showPhoto ? "62%" : "72ch", minWidth: 0 }}>
                       <div style={{ marginBottom: 22 }}>
                         <div style={{ display: "inline-flex", alignItems: "center", gap: "0.06em", letterSpacing: "-0.025em", lineHeight: 1, fontSize: "clamp(20px,2vw,28px)", fontWeight: 600, color: "#2A2723" }}>
                           <span>{prefix}</span>

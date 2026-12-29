@@ -1,6 +1,6 @@
 # Meet the Tribe
 
-Community-led travel site: guests book stays and tours directly with Indigenous host communities (Amazonia/Colombia live, Kenya coming soon). Live at meetthetribe.com, deployed on Vercel from `main`.
+Community-led travel site: guests book stays and tours directly with Indigenous host communities (Amazonia/Colombia live, Kenya coming soon). Live at meetthetribe.org (redirects to www.meetthetribe.org), deployed on Vercel from `main`.
 
 ## Stack
 
